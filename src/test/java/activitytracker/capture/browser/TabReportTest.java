@@ -13,9 +13,9 @@ class TabReportTest {
             "https://scholar.google.de/scholar?q=x | scholar.google.de",
             "http://localhost:8080/app | localhost",
             "HTTPS://WWW.Example.COM | example.com",
-            "chrome://newtab/ | chrome://newtab",
-            "about:blank | about:blank",
-            "file:///C:/Users/x/doc.pdf | file",
+            "chrome://newtab/ | ''",
+            "about:blank | ''",
+            "file:///C:/Users/x/doc.pdf | ''",
             "'' | ''",
             "kein url | ''"
     }, delimiter = '|')

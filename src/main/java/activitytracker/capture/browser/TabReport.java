@@ -22,7 +22,7 @@ public record TabReport(String browser, String url, String title, Instant receiv
         Objects.requireNonNull(receivedAt);
     }
 
-    /** "https://www.reddit.com/r/java" wird zu "reddit.com"; Browser-Seiten wie "chrome://newtab" zu "chrome://newtab". */
+    /** "https://www.reddit.com/r/java" wird zu "reddit.com"; Browser-Seiten wie "chrome://newtab" ergeben "". */
     public String domain() {
         return domainOf(url);
     }
@@ -42,11 +42,9 @@ public record TabReport(String browser, String url, String title, Instant receiv
                 host = host.toLowerCase(Locale.ROOT);
                 return host.startsWith("www.") ? host.substring(4) : host;
             }
-            if (scheme.equals("file")) {
-                return "file";
-            }
-            // chrome://newtab, about:blank, moz-extension://… : Schema plus Host, damit man sie erkennt
-            return host != null ? scheme + "://" + host : scheme + ":" + Objects.requireNonNullElse(uri.getSchemeSpecificPart(), "");
+            // Browser-eigene Seiten (chrome://newtab, about:blank, file:…) sind keine Domain;
+            // die Zeit zählt dann nur beim Browser selbst.
+            return "";
         } catch (IllegalArgumentException e) {
             return "";
         }
