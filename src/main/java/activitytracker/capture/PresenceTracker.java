@@ -10,7 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Entscheidet aus der Zeit seit der letzten Eingabe, ob der Nutzer aktiv ist oder im Leerlauf,
  * und speichert die Wechsel als Intervalle.
  *
- * <p>Leerlauf beginnt rueckwirkend beim Zeitpunkt der letzten Eingabe: wer um 12:00 aufsteht,
+ * <p>Leerlauf beginnt rückwirkend beim Zeitpunkt der letzten Eingabe: wer um 12:00 aufsteht,
  * ist ab 12:00 im Leerlauf, auch wenn das erst um 12:03 erkannt wird.
  */
 public final class PresenceTracker {
@@ -40,7 +40,7 @@ public final class PresenceTracker {
         Instant lastInput = now.minus(sinceLastInput);
         boolean idleNow = sinceLastInput.compareTo(idleThreshold) >= 0;
 
-        // Lange Luecke zwischen zwei Abfragen: der Rechner war im Standby. Das offene Intervall endet bei der letzten Abfrage.
+        // Lange Lücke zwischen zwei Abfragen: der Rechner war im Standby. Das offene Intervall endet bei der letzten Abfrage.
         if (current != null && Duration.between(current.end, now).compareTo(maxGap) > 0) {
             current.closeAt(current.end, store);
             current = null;

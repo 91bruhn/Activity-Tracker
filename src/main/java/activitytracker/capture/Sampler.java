@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Fragt das System in festen Abstaenden ab und verteilt das Ergebnis an die Tracker. */
+/** Fragt das System in festen Abständen ab und verteilt das Ergebnis an die Tracker. */
 public final class Sampler {
 
     private static final Logger LOG = Logger.getLogger(Sampler.class.getName());
@@ -31,7 +31,7 @@ public final class Sampler {
         this.interval = Objects.requireNonNull(interval);
     }
 
-    /** Eine einzelne Abfrage. Oeffentlich, damit Tests sie ohne Timer ausloesen koennen. */
+    /** Eine einzelne Abfrage. Oeffentlich, damit Tests sie ohne Timer auslösen können. */
     public synchronized void tick() {
         Instant now = clock.instant();
         presence.onSample(now, probe.timeSinceLastInput());
@@ -60,7 +60,7 @@ public final class Sampler {
         }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
     }
 
-    /** Stoppt die Abfragen und schliesst alle offenen Intervalle. */
+    /** Stoppt die Abfragen und schließt alle offenen Intervalle. */
     public synchronized void stop() {
         if (executor != null) {
             executor.shutdownNow();

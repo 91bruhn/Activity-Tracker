@@ -1,10 +1,18 @@
 package activitytracker.app;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Properties;
 
 /**
- * Einstellungen. Vorerst ueber System-Properties, z.B. {@code -Dtracker.idleMinutes=5}.
+ * Einstellungen. Sie stehen in {@code settings.properties} neben der Datenbank, z.B.
+ * {@code %LOCALAPPDATA%\ActivityTracker\settings.properties} mit der Zeile {@code idleMinutes=5}.
+ * Eine System-Property mit Praefix {@code tracker.} (z.B. {@code -Dtracker.idleMinutes=5}) hat Vorrang.
  *
  * @param idleThreshold   ab wann keine Eingabe als Leerlauf gilt (Standard 3 min)
  * @param pollInterval    wie oft das System abgefragt wird
@@ -13,21 +21,50 @@ import java.time.Duration;
  */
 public record Settings(Duration idleThreshold, Duration pollInterval, Duration checkpointEvery, Path databaseFile) {
 
+    static final String FILE_NAME = "settings.properties";
+
     /** Liegen zwei Abfragen weiter als das auseinander, war der Rechner z.B. im Standby. */
     public Duration maxGap() {
         return pollInterval.multipliedBy(10).plusSeconds(5);
     }
 
-    public static Settings fromSystemProperties() {
-        long idleMinutes = Long.getLong("tracker.idleMinutes", 3);
-        long pollSeconds = Long.getLong("tracker.pollSeconds", 1);
-        long checkpointSeconds = Long.getLong("tracker.checkpointSeconds", 15);
+    public static Settings load() {
         String db = System.getProperty("tracker.db");
+        Path dbFile = db != null ? Path.of(db) : defaultDatabaseFile();
+        Properties file = readFile(dbFile.toAbsolutePath().resolveSibling(FILE_NAME));
         return new Settings(
-                Duration.ofMinutes(idleMinutes),
-                Duration.ofSeconds(pollSeconds),
-                Duration.ofSeconds(checkpointSeconds),
-                db != null ? Path.of(db) : defaultDatabaseFile());
+                Duration.ofMinutes(number("idleMinutes", 3, file)),
+                Duration.ofSeconds(number("pollSeconds", 1, file)),
+                Duration.ofSeconds(number("checkpointSeconds", 15, file)),
+                dbFile);
+    }
+
+    private static long number(String key, long fallback, Properties file) {
+        String value = System.getProperty("tracker." + key, file.getProperty(key));
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        try {
+            long n = Long.parseLong(value.strip());
+            if (n <= 0) {
+                throw new NumberFormatException();
+            }
+            return n;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Einstellung " + key + " muss eine positive ganze Zahl sein, nicht \"" + value + "\"");
+        }
+    }
+
+    private static Properties readFile(Path file) {
+        Properties p = new Properties();
+        if (Files.isRegularFile(file)) {
+            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                p.load(r);
+            } catch (IOException e) {
+                throw new UncheckedIOException("Einstellungen nicht lesbar: " + file, e);
+            }
+        }
+        return p;
     }
 
     /** Windows: %LOCALAPPDATA%\ActivityTracker\tracker.db, sonst ~/.activity-tracker/tracker.db. */

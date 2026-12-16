@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * Fragt das Betriebssystem ab. Pro Plattform gibt es eine Implementierung,
- * damit spaeter z.B. ein Linux-Watcher danebengesetzt werden kann.
+ * damit später z.B. ein Linux-Watcher danebengesetzt werden kann.
  */
 public interface PlatformProbe {
 

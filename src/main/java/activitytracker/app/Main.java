@@ -1,87 +1,49 @@
 package activitytracker.app;
 
-import activitytracker.capture.ActivityRecorder;
-import activitytracker.capture.PlatformProbe;
-import activitytracker.capture.PresenceListener;
 import activitytracker.capture.PresenceState;
-import activitytracker.capture.PresenceTracker;
-import activitytracker.capture.Sampler;
-import activitytracker.capture.windows.WindowsProbe;
 import activitytracker.store.ActivityRepository;
-import activitytracker.store.Database;
 import activitytracker.store.PresenceRepository;
+import activitytracker.ui.TrackerApp;
+import javafx.application.Application;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.concurrent.CountDownLatch;
 
 /**
- * Startpunkt fuer Meilenstein 1: erfasst im Hintergrund und schreibt in die Datenbank.
+ * Startpunkt.
  *
  * <ul>
- *   <li>ohne Argumente: Erfassung laeuft, bis das Fenster geschlossen oder Strg+C gedrueckt wird</li>
- *   <li>{@code --report}: zeigt die Zeiten von heute pro App</li>
+ *   <li>ohne Argumente: Fenster, Tray-Symbol und Erfassung</li>
+ *   <li>{@code --report}: Zeiten von heute pro App auf der Konsole</li>
  * </ul>
+ *
+ * <p>Diese Klasse erbt bewusst nicht von {@link Application}, damit die App auch vom Klassenpfad startet.
  */
 public final class Main {
 
     private Main() {
     }
 
-    public static void main(String[] args) throws InterruptedException {
-        Settings settings = Settings.fromSystemProperties();
-        try (Database db = Database.open(settings.databaseFile())) {
-            ActivityRepository activities = new ActivityRepository(db, ZoneId::systemDefault);
-            PresenceRepository presences = new PresenceRepository(db, ZoneId::systemDefault);
-
+    public static void main(String[] args) {
+        Settings settings = Settings.load();
+        try (AppContext ctx = new AppContext(settings, Clock.systemUTC())) {
             if (args.length > 0 && args[0].equals("--report")) {
-                printReport(activities, presences);
+                printReport(ctx.activities(), ctx.presences());
                 return;
             }
-            track(settings, activities, presences);
-        }
-    }
-
-    private static void track(Settings settings, ActivityRepository activities, PresenceRepository presences)
-            throws InterruptedException {
-        PlatformProbe probe = probeForThisSystem();
-        PresenceTracker presence = new PresenceTracker(presences, settings.idleThreshold(), settings.maxGap(),
-                settings.checkpointEvery());
-        presence.addListener(new PresenceListener() {
-            @Override
-            public void idleStarted(Instant lastInput) {
-                System.out.println("Leerlauf seit " + lastInput.atZone(ZoneId.systemDefault()).toLocalTime());
+            if (!SingleInstance.acquire(settings.databaseFile())) {
+                System.err.println("Activity-Tracker läuft bereits. Das Fenster öffnest du über das Tray-Symbol.");
+                System.exit(1);
             }
-
-            @Override
-            public void activeAgain(Instant at, Duration idleFor) {
-                System.out.println("Wieder aktiv nach " + format(idleFor));
-            }
-        });
-        ActivityRecorder recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
-        Sampler sampler = new Sampler(probe, presence, recorder, Clock.systemUTC(), settings.pollInterval());
-
-        CountDownLatch stopped = new CountDownLatch(1);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            sampler.stop();
-            stopped.countDown();
-        }, "shutdown"));
-
-        System.out.println("Erfassung laeuft. Datenbank: " + settings.databaseFile());
-        System.out.println("Leerlauf ab " + format(settings.idleThreshold()) + " ohne Eingabe. Beenden mit Strg+C.");
-        sampler.start();
-        stopped.await();
-    }
-
-    private static PlatformProbe probeForThisSystem() {
-        String os = System.getProperty("os.name", "").toLowerCase();
-        if (os.startsWith("windows")) {
-            return new WindowsProbe();
+            // Beim Abmelden oder Herunterfahren von Windows läuft JavaFX' stop() nicht immer.
+            Runtime.getRuntime().addShutdownHook(new Thread(ctx::stopTracking, "shutdown"));
+            ctx.startTracking();
+            TrackerApp.setContext(ctx);
+            Application.launch(TrackerApp.class, args);
         }
-        throw new IllegalStateException("Erfassung gibt es bisher nur fuer Windows, nicht fuer " + os);
     }
 
     private static void printReport(ActivityRepository activities, PresenceRepository presences) {

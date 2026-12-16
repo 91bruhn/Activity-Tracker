@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Fuehrt aufeinanderfolgende Abfragen desselben Fensters zu einem Intervall zusammen
+ * Führt aufeinanderfolgende Abfragen desselben Fensters zu einem Intervall zusammen
  * (Heartbeat-Prinzip wie bei ActivityWatch).
  */
 public final class ActivityRecorder {
@@ -27,7 +27,7 @@ public final class ActivityRecorder {
         this.checkpointEvery = Objects.requireNonNull(checkpointEvery);
     }
 
-    /** Eine Abfrage, waehrend der Nutzer aktiv ist. */
+    /** Eine Abfrage, während der Nutzer aktiv ist. */
     public void onSample(Instant now, Optional<ForegroundWindow> window) {
         if (current != null && Duration.between(current.end, now).compareTo(maxGap) > 0) {
             closeAt(current.end);
@@ -41,7 +41,7 @@ public final class ActivityRecorder {
             current.extendTo(now, checkpointEvery, store);
             return;
         }
-        // Fensterwechsel: das alte Intervall endet dort, wo das neue beginnt, damit keine Luecke entsteht.
+        // Fensterwechsel: das alte Intervall endet dort, wo das neue beginnt, damit keine Lücke entsteht.
         closeAt(now);
         current = new OpenInterval<>(store.open(w, now), w, now);
     }

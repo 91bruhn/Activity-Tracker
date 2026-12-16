@@ -12,7 +12,7 @@ Alle Daten bleiben lokal in einer SQLite-Datei.
 
 Der Status der Meilensteine steht in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Starten (Meilenstein 1)
+## Starten
 
 Voraussetzung: JDK 21 oder neuer und Maven. Maven muss selbst mit diesem JDK laufen;
 `mvn -v` zeigt unter „Java version“, welches es nimmt. Steht dort 11 oder 17, vorher `JAVA_HOME` umstellen,
@@ -28,20 +28,37 @@ Dann:
 
 ```
 mvn test                                          # Tests
-mvn compile exec:java                             # Erfassung starten, beenden mit Strg+C
-mvn compile exec:java -Dexec.args="--report"      # Zeiten von heute pro App
+mvn compile javafx:run                            # App mit Fenster und Tray-Symbol starten
+mvn compile exec:java -Dexec.args="--report"      # Zeiten von heute pro App auf der Konsole
 ```
 
-`compile` gehört dazu: `exec:java` allein übersetzt den Code nicht.
+Das Fenster schließen versteckt es nur; die Erfassung läuft im Tray weiter. Beenden über
+Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei pausiert.
 
-Einstellungen per System-Property, z.B. `mvn compile exec:java -Dtracker.idleMinutes=5`:
+## Bedienung
 
-| Property | Standard | Bedeutung |
+- **Timer**: Start und Pause pro Timer, mehrere dürfen gleichzeitig laufen. „Heute gesamt“ zählt
+  überlappende Zeit nur einmal. Neue Timer über „+ Timer“, nicht mehr gebrauchte über „…“, „Archivieren“.
+- **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00`
+  und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
+- **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.
+- **Leerlauf**: nach 3 Minuten ohne Maus oder Tastatur werden laufende Timer zum Zeitpunkt der letzten
+  Eingabe pausiert. Bei Rückkehr laufen sie automatisch weiter, und ein Hinweis bietet an, die
+  Leerlaufzeit einem Timer zuzubuchen oder sie zu verwerfen.
+
+## Einstellungen
+
+Datei `%LOCALAPPDATA%\ActivityTracker\settings.properties` (neben der Datenbank), z.B.:
+
+```
+idleMinutes=5
+```
+
+| Schlüssel | Standard | Bedeutung |
 | --- | --- | --- |
-| `tracker.idleMinutes` | 3 | Minuten ohne Eingabe bis Leerlauf |
-| `tracker.pollSeconds` | 1 | Abfrage-Intervall |
-| `tracker.checkpointSeconds` | 15 | wie oft offene Intervalle gespeichert werden |
-| `tracker.db` | `%LOCALAPPDATA%\ActivityTracker\tracker.db` | Pfad zur Datenbank |
+| `idleMinutes` | 3 | Minuten ohne Eingabe bis Leerlauf |
+| `pollSeconds` | 1 | Abfrage-Intervall |
+| `checkpointSeconds` | 15 | wie oft offene Intervalle gespeichert werden |
 
 ## Aufbau
 
@@ -49,7 +66,9 @@ Einstellungen per System-Property, z.B. `mvn compile exec:java -Dtracker.idleMin
   `ActivityRecorder` fasst gleiche Fenster zu Intervallen zusammen, `Sampler` taktet beides.
 - `capture.windows`: Win32-Aufrufe per JNA (`GetForegroundWindow`, `GetLastInputInfo`).
 - `store`: SQLite mit Migrationen unter `src/main/resources/db`.
-- `app`: Startpunkt und Einstellungen.
+- `timer`: Timer, Zeitblöcke, Nachbuchen, Summen (`TimerService`).
+- `ui`: JavaFX-Fenster, Nachbuchen-Dialog, Tray-Symbol.
+- `app`: Startpunkt, Einstellungen, Verdrahtung (`AppContext`).
 
 Bekannte Grenzen: Store-Apps (z.B. Rechner, Einstellungen) erscheinen als `ApplicationFrameHost`;
 bei Fenstern von Programmen mit Admin-Rechten ist der EXE-Pfad teils nicht lesbar.
