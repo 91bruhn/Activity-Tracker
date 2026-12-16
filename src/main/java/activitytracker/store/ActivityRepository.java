@@ -99,7 +99,7 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
 
     /** Alle Aktivitäten, die [from, to) berühren, nach Start sortiert. */
     public List<ActivitySpan> between(Instant from, Instant to) {
-        String sql = "SELECT start_ms, end_ms, app, domain FROM activity WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms";
+        String sql = "SELECT start_ms, end_ms, app, domain, title FROM activity WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms";
         synchronized (db) {
             try (PreparedStatement ps = db.connection().prepareStatement(sql)) {
                 ps.setLong(1, from.toEpochMilli());
@@ -109,7 +109,7 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
                     while (rs.next()) {
                         String domain = rs.getString(4);
                         result.add(new ActivitySpan(Instant.ofEpochMilli(rs.getLong(1)), Instant.ofEpochMilli(rs.getLong(2)),
-                                rs.getString(3), domain == null ? "" : domain));
+                                rs.getString(3), domain == null ? "" : domain, rs.getString(5)));
                     }
                 }
                 return result;
@@ -119,7 +119,12 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
         }
     }
 
-    public record ActivitySpan(Instant start, Instant end, String app, String domain) {
+    public record ActivitySpan(Instant start, Instant end, String app, String domain, String title) {
+
+        /** Domain, falls bekannt, sonst App-Name. */
+        public String key() {
+            return domain.isEmpty() ? app : domain;
+        }
     }
 
     /** {@code app} ist je nach Auswertung der App-Name oder die Domain. */

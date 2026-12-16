@@ -38,20 +38,29 @@ public final class TrackerApp extends Application {
 
         stage.setTitle("Activity-Tracker");
         stage.getIcons().setAll(Icons.windowIcons());
-        DashboardView dashboard = new DashboardView(service, context.activities(), context.presences(), context.clock(),
+        DashboardView dashboard = new DashboardView(service, context.categories(), context.activities(), context.presences(), context.clock(),
                 ZoneId::systemDefault, () -> stage);
         javafx.scene.control.Tab timerTab = new javafx.scene.control.Tab("Timer", window.root());
         javafx.scene.control.Tab dayTab = new javafx.scene.control.Tab("Tagesansicht", dashboard.root());
-        javafx.scene.control.TabPane tabs = new javafx.scene.control.TabPane(timerTab, dayTab);
+        CategoriesView categoriesView = new CategoriesView(context.categories(), context.activities(), context.clock(), () -> stage);
+        javafx.scene.control.Tab categoryTab = new javafx.scene.control.Tab("Kategorien", categoriesView.root());
+        javafx.scene.control.TabPane tabs = new javafx.scene.control.TabPane(timerTab, dayTab, categoryTab);
+        context.categories().addListener(() -> Platform.runLater(() -> {
+            if (dayTab.isSelected()) {
+                dashboard.refresh();
+            }
+        }));
         tabs.setTabClosingPolicy(javafx.scene.control.TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
             if (b == dayTab) {
                 dashboard.refresh();
+            } else if (b == categoryTab) {
+                categoriesView.refresh();
             } else {
                 window.refresh();
             }
         });
-        stage.setScene(new Scene(tabs, 980, 700));
+        stage.setScene(new Scene(tabs, 1040, 720));
         stage.setMinWidth(720);
         stage.setMinHeight(520);
 

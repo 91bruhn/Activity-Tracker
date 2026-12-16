@@ -7,6 +7,8 @@ import activitytracker.capture.PresenceTracker;
 import activitytracker.capture.Sampler;
 import activitytracker.capture.browser.BrowserTabs;
 import activitytracker.capture.browser.TabServer;
+import activitytracker.category.CategoryService;
+import activitytracker.store.CategoryRepository;
 import activitytracker.capture.windows.WindowsProbe;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.Database;
@@ -26,6 +28,7 @@ public final class AppContext implements AutoCloseable {
     private final ActivityRepository activities;
     private final PresenceRepository presences;
     private final TimerService timers;
+    private final CategoryService categories;
     private final Sampler sampler;
     private final BrowserTabs browserTabs;
     private final TabServer tabServer;
@@ -37,6 +40,7 @@ public final class AppContext implements AutoCloseable {
         this.clock = clock;
         this.activities = new ActivityRepository(db, ZoneId::systemDefault);
         this.presences = new PresenceRepository(db, ZoneId::systemDefault);
+        this.categories = new CategoryService(new CategoryRepository(db));
         this.timers = new TimerService(new TimerRepository(db), new TimeBlockRepository(db, ZoneId::systemDefault), clock);
 
         PresenceTracker presence = new PresenceTracker(presences, settings.idleThreshold(), settings.maxGap(),
@@ -64,6 +68,7 @@ public final class AppContext implements AutoCloseable {
         // Timer, die beim letzten Mal nicht sauber beendet wurden, enden dort, wo die Erfassung zuletzt lief.
         timers.closeLeftoverBlocks(presences.latestEnd().orElse(clock.instant()));
         timers.seedDefaultsIfEmpty();
+        categories.seedDefaultsIfEmpty();
         started = true;
         tabServer.start();
         sampler.start();
@@ -86,6 +91,10 @@ public final class AppContext implements AutoCloseable {
 
     public Clock clock() {
         return clock;
+    }
+
+    public CategoryService categories() {
+        return categories;
     }
 
     public TimerService timers() {

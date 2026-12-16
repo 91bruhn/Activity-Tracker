@@ -1,6 +1,8 @@
 package activitytracker.dashboard;
 
 import activitytracker.capture.PresenceState;
+import activitytracker.category.Categorizer;
+import activitytracker.category.Category;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.ActivityRepository.ActivitySpan;
 import activitytracker.store.PresenceRepository;
@@ -27,7 +29,17 @@ import java.util.Map;
  */
 public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, List<TimerArc> timerArcs,
                       List<ActivityArc> activityArcs, List<RingMath.Span> idleArcs, int laneCount,
-                      Duration active, List<Total> topApps, List<Total> topDomains, Map<String, String> colors) {
+                      Duration active, List<Total> topApps, List<Total> topDomains, Map<String, String> colors,
+                      List<CategoryTotal> categoryTotals, Map<Long, List<CategoryTotal>> perTimerCategories) {
+
+    /** Farbe für Zeit, die keiner Kategorie zugeordnet ist. */
+    public static final String UNASSIGNED_COLOR = "#B0BEC5";
+    /** Farbe für Timer-Zeit ohne erfasste Aktivität, z.B. nachgebuchte Mittagspause. */
+    public static final String OFF_PC_COLOR = "#ECEFF1";
+
+    /** Summe einer Kategorie. {@code name} ist "Nicht zugeordnet" oder "Ohne PC-Aktivität" für die Sonderfälle. */
+    public record CategoryTotal(String name, String color, Duration duration) {
+    }
 
     /**
      * Farbe für eine App oder Domain. Die Einträge mit der meisten Zeit am Tag bekommen verschiedene
@@ -40,8 +52,11 @@ public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, 
     public record TimerArc(TimeBlock block, Timer timer, double from, double to, int lane) {
     }
 
-    /** {@code key} ist die Domain, falls bekannt, sonst der App-Name. */
-    public record ActivityArc(String app, String domain, double from, double to) {
+    /**
+     * {@code key} ist die Domain, falls bekannt, sonst der App-Name. {@code categoryColor} ist die Farbe
+     * der zugeordneten Kategorie oder {@link #UNASSIGNED_COLOR}.
+     */
+    public record ActivityArc(String app, String domain, double from, double to, String categoryName, String categoryColor) {
 
         public String key() {
             return domain.isEmpty() ? app : domain;
@@ -53,7 +68,10 @@ public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, 
 
     /** Lädt die Daten eines Tages. {@code now} begrenzt laufende Blöcke. */
     public static DayData load(LocalDate day, ZoneId zone, Instant now, TimerService timers,
-                               ActivityRepository activities, PresenceRepository presences) {
+                               ActivityRepository activities, PresenceRepository presences,
+                               List<Category> categories, Categorizer categorizer) {
+        Map<Long, Category> categoryById = new LinkedHashMap<>();
+        categories.forEach(c -> categoryById.put(c.id(), c));
         Instant from = day.atStartOfDay(zone).toInstant();
         Instant to = day.plusDays(1).atStartOfDay(zone).toInstant();
 
@@ -81,7 +99,10 @@ public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, 
             double f = RingMath.minuteOfDay(a.start(), day, zone);
             double t = RingMath.minuteOfDay(a.end(), day, zone);
             if (t > f) {
-                activityArcs.add(new ActivityArc(a.app(), a.domain(), f, t));
+                Category c = categorizer.categorize(a.app(), a.domain(), a.title()).stream()
+                        .mapToObj(categoryById::get).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+                activityArcs.add(new ActivityArc(a.app(), a.domain(), f, t,
+                        c == null ? NOT_ASSIGNED : c.name(), c == null ? UNASSIGNED_COLOR : c.color()));
             }
         }
         List<RingMath.Span> idle = new ArrayList<>();
@@ -111,6 +132,70 @@ public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, 
 
         return new DayData(day, zone, timers.summary(from, to), timerArcs, activityArcs, idle,
                 Math.min(laneCount, 4), presences.total(PresenceState.ACTIVE, from, to), topApps, topDomains,
-                Map.copyOf(colors));
+                Map.copyOf(colors), categoryTotals(activityArcs, categories), perTimerCategories(timerArcs, activityArcs, categories));
+    }
+
+    static final String NOT_ASSIGNED = "Nicht zugeordnet";
+    static final String OFF_PC = "Ohne PC-Aktivität";
+
+    /** Summe pro Kategorie über den ganzen Tag, in der Reihenfolge der Kategorien, danach "Nicht zugeordnet". */
+    static List<CategoryTotal> categoryTotals(List<ActivityArc> arcs, List<Category> categories) {
+        Map<String, Double> minutes = new LinkedHashMap<>();
+        for (ActivityArc a : arcs) {
+            minutes.merge(a.categoryName(), a.to() - a.from(), Double::sum);
+        }
+        return ordered(minutes, categories, 0);
+    }
+
+    /**
+     * Wie sich die Zeit jedes Timers auf Kategorien verteilt, z.B. Fokus: 70 % Schreiben, 20 % Recherche.
+     * Zeit des Timers ohne erfasste Aktivität (Leerlauf, nachgebuchte Pause) erscheint als "Ohne PC-Aktivität".
+     */
+    static Map<Long, List<CategoryTotal>> perTimerCategories(List<TimerArc> timerArcs, List<ActivityArc> activityArcs,
+                                                            List<Category> categories) {
+        Map<Long, Map<String, Double>> byTimer = new LinkedHashMap<>();
+        Map<Long, Double> timerMinutes = new LinkedHashMap<>();
+        for (TimerArc t : timerArcs) {
+            if (t.timer() == null) {
+                continue;
+            }
+            long id = t.timer().id();
+            timerMinutes.merge(id, t.to() - t.from(), Double::sum);
+            Map<String, Double> m = byTimer.computeIfAbsent(id, k -> new LinkedHashMap<>());
+            for (ActivityArc a : activityArcs) {
+                double overlap = Math.min(t.to(), a.to()) - Math.max(t.from(), a.from());
+                if (overlap > 0) {
+                    m.merge(a.categoryName(), overlap, Double::sum);
+                }
+            }
+        }
+        Map<Long, List<CategoryTotal>> result = new LinkedHashMap<>();
+        byTimer.forEach((id, m) -> {
+            double covered = m.values().stream().mapToDouble(Double::doubleValue).sum();
+            result.put(id, ordered(m, categories, timerMinutes.get(id) - covered));
+        });
+        return Map.copyOf(result);
+    }
+
+    private static List<CategoryTotal> ordered(Map<String, Double> minutes, List<Category> categories, double offPcMinutes) {
+        List<CategoryTotal> result = new ArrayList<>();
+        for (Category c : categories) {
+            Double m = minutes.get(c.name());
+            if (m != null && m >= 0.5) {
+                result.add(new CategoryTotal(c.name(), c.color(), toDuration(m)));
+            }
+        }
+        Double rest = minutes.get(NOT_ASSIGNED);
+        if (rest != null && rest >= 0.5) {
+            result.add(new CategoryTotal(NOT_ASSIGNED, UNASSIGNED_COLOR, toDuration(rest)));
+        }
+        if (offPcMinutes >= 0.5) {
+            result.add(new CategoryTotal(OFF_PC, OFF_PC_COLOR, toDuration(offPcMinutes)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static Duration toDuration(double minutes) {
+        return Duration.ofSeconds(Math.round(minutes * 60));
     }
 }
