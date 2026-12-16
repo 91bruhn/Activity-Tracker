@@ -37,6 +37,7 @@ final class DayRing extends Pane {
     private static final Color QUIET = Color.web("#90A4AE");
 
     private DayData data;
+    private boolean byCategory = true;
     private Instant now;
     private BiConsumer<Instant, Instant> onCreateRange = (a, b) -> { };
     private Consumer<TimeBlock> onBlockClicked = b -> { };
@@ -66,6 +67,12 @@ final class DayRing extends Pane {
 
     void setOnBlockClicked(Consumer<TimeBlock> handler) {
         this.onBlockClicked = handler;
+    }
+
+    /** Innerer Ring nach Kategorie ({@code true}) oder nach App und Domain einfärben. */
+    void setColorByCategory(boolean value) {
+        byCategory = value;
+        redraw();
     }
 
     void show(DayData dayData, Instant currentTime) {
@@ -101,9 +108,10 @@ final class DayRing extends Pane {
             getChildren().add(a);
         }
         for (DayData.ActivityArc act : data.activityArcs()) {
-            Arc a = arc(innerR - innerW / 2, innerW, act.from(), act.to(), Color.web(data.colorOf(act.key())));
+            String color = byCategory ? act.categoryColor() : data.colorOf(act.key());
+            Arc a = arc(innerR - innerW / 2, innerW, act.from(), act.to(), Color.web(color));
             String what = act.domain().isEmpty() ? act.app() : act.app() + " · " + act.domain();
-            Tooltip.install(a, tip(what + "\n" + range(act.from(), act.to())));
+            Tooltip.install(a, tip(what + "\n" + act.categoryName() + "\n" + range(act.from(), act.to())));
             getChildren().add(a);
         }
 

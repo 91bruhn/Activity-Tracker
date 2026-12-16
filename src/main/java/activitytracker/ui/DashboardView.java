@@ -1,5 +1,6 @@
 package activitytracker.ui;
 
+import activitytracker.category.CategoryService;
 import activitytracker.dashboard.DayData;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.PresenceRepository;
@@ -31,6 +32,7 @@ final class DashboardView {
     private static final int TOP_N = 8;
 
     private final TimerService timers;
+    private final CategoryService categories;
     private final ActivityRepository activities;
     private final PresenceRepository presences;
     private final Clock clock;
@@ -43,9 +45,10 @@ final class DashboardView {
     private final VBox side = new VBox(14);
     private LocalDate day;
 
-    DashboardView(TimerService timers, ActivityRepository activities, PresenceRepository presences, Clock clock,
-                  Supplier<ZoneId> zone, Supplier<Window> owner) {
+    DashboardView(TimerService timers, CategoryService categories, ActivityRepository activities, PresenceRepository presences,
+                  Clock clock, Supplier<ZoneId> zone, Supplier<Window> owner) {
         this.timers = timers;
+        this.categories = categories;
         this.activities = activities;
         this.presences = presences;
         this.clock = clock;
@@ -81,9 +84,13 @@ final class DashboardView {
             Bookings.openNew(owner.get(), timers, day, zone.get(), null, null);
             refresh();
         });
+        javafx.scene.control.ChoiceBox<String> colorMode = new javafx.scene.control.ChoiceBox<>();
+        colorMode.getItems().setAll("Innen: Kategorien", "Innen: Apps und Domains");
+        colorMode.setValue("Innen: Kategorien");
+        colorMode.setOnAction(e -> ring.setColorByCategory(colorMode.getSelectionModel().getSelectedIndex() == 0));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(8, prev, datePicker, next, todayButton, spacer, book);
+        HBox bar = new HBox(8, prev, datePicker, next, todayButton, spacer, colorMode, book);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(12, 16, 4, 16));
         root.setTop(bar);
@@ -105,7 +112,7 @@ final class DashboardView {
         root.setCenter(center);
 
         side.setPadding(new Insets(12, 16, 12, 8));
-        side.setPrefWidth(250);
+        side.setPrefWidth(270);
         ScrollPane scroll = new ScrollPane(side);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -121,17 +128,32 @@ final class DashboardView {
     }
 
     void refresh() {
-        DayData data = DayData.load(day, zone.get(), clock.instant(), timers, activities, presences);
+        DayData data = DayData.load(day, zone.get(), clock.instant(), timers, activities, presences,
+                categories.categories(), categories.categorizer());
         ring.show(data, clock.instant());
 
         side.getChildren().clear();
         side.getChildren().add(section("Timer"));
         for (TimerService.TimerTotal t : data.summary().perTimer()) {
             side.getChildren().add(row(t.timer().color(), t.timer().name(), Format.duration(t.total())));
+            List<DayData.CategoryTotal> breakdown = data.perTimerCategories().get(t.timer().id());
+            if (breakdown != null && !breakdown.isEmpty()) {
+                side.getChildren().add(stackedBar(breakdown));
+            }
         }
         Node total = row(null, "Gesamt", Format.duration(data.summary().overall()));
         javafx.scene.control.Tooltip.install(total, new javafx.scene.control.Tooltip("Zeit, in der mindestens ein Timer lief; parallele Timer zählen einmal."));
         side.getChildren().add(total);
+
+        side.getChildren().add(section("Kategorien"));
+        if (data.categoryTotals().isEmpty()) {
+            Label empty = new Label("Noch keine erfasste Aktivität.");
+            empty.setStyle("-fx-text-fill: #90A4AE;");
+            side.getChildren().add(empty);
+        }
+        for (DayData.CategoryTotal c : data.categoryTotals()) {
+            side.getChildren().add(row(c.color(), c.name(), Format.duration(c.duration())));
+        }
 
         side.getChildren().add(section("Apps"));
         addTotals(data, data.topApps(), "Noch keine Apps erfasst.");
@@ -150,6 +172,31 @@ final class DashboardView {
         totals.stream().limit(TOP_N).forEach(t -> side.getChildren().add(row(data.colorOf(t.name()), t.name(), Format.duration(t.duration()))));
     }
 
+    /** Balken unter einem Timer: wie sich seine Zeit auf Kategorien verteilt. Details im Tooltip. */
+    private static Node stackedBar(List<DayData.CategoryTotal> parts) {
+        double total = parts.stream().mapToDouble(p -> p.duration().toSeconds()).sum();
+        HBox bar = new HBox();
+        bar.setMinHeight(8);
+        bar.setMaxHeight(8);
+        bar.setPrefWidth(200);
+        StringBuilder tip = new StringBuilder();
+        for (DayData.CategoryTotal p : parts) {
+            double share = total == 0 ? 0 : p.duration().toSeconds() / total;
+            Region r = new Region();
+            r.setStyle("-fx-background-color: " + p.color() + ";");
+            r.prefWidthProperty().bind(bar.widthProperty().multiply(share));
+            r.setMinWidth(0);
+            bar.getChildren().add(r);
+            tip.append(String.format("%s: %s (%d %%)%n", p.name(), Format.duration(p.duration()), Math.round(share * 100)));
+        }
+        javafx.scene.control.Tooltip t = new javafx.scene.control.Tooltip(tip.toString().strip());
+        t.setShowDelay(javafx.util.Duration.millis(150));
+        javafx.scene.control.Tooltip.install(bar, t);
+        VBox wrap = new VBox(bar);
+        wrap.setPadding(new Insets(0, 0, 4, 20));
+        return wrap;
+    }
+
     private static Label section(String title) {
         Label l = new Label(title);
         l.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 6 0 0 0;");
@@ -162,6 +209,7 @@ final class DashboardView {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Label v = new Label(value);
+        v.setMinWidth(Region.USE_PREF_SIZE);
         HBox box = color == null ? new HBox(8, n, spacer, v) : new HBox(8, BookingDialog.dot(color), n, spacer, v);
         box.setAlignment(Pos.CENTER_LEFT);
         if (color == null) {

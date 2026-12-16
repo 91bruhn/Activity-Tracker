@@ -20,9 +20,18 @@ import java.util.stream.Collectors;
 public final class TrackerApp extends Application {
 
     private static AppContext context;
+    private static volatile Runnable showHandler;
 
     private Stage stage;
     private TrayIntegration tray;
+
+    /** Holt das Fenster nach vorn, z.B. wenn die App ein zweites Mal gestartet wird. Vor dem Start ohne Wirkung. */
+    public static void requestShow() {
+        Runnable h = showHandler;
+        if (h != null) {
+            Platform.runLater(h);
+        }
+    }
 
     /** Muss vor {@link Application#launch} gesetzt werden. */
     public static void setContext(AppContext ctx) {
@@ -33,25 +42,35 @@ public final class TrackerApp extends Application {
     public void start(Stage primaryStage) {
         this.stage = primaryStage;
         TimerService service = context.timers();
-        MainWindow window = new MainWindow(service, context.clock(), ZoneId::systemDefault, () -> stage,
-                context.browserTabs()::lastReport);
+        NowPanel now = new NowPanel(context.activities(), context.categories(), context.clock(), ZoneId::systemDefault,
+                context::currentFocus, context.browserTabs()::lastReport);
+        MainWindow window = new MainWindow(service, context.clock(), ZoneId::systemDefault, () -> stage, now);
 
         stage.setTitle("Activity-Tracker");
         stage.getIcons().setAll(Icons.windowIcons());
-        DashboardView dashboard = new DashboardView(service, context.activities(), context.presences(), context.clock(),
+        DashboardView dashboard = new DashboardView(service, context.categories(), context.activities(), context.presences(), context.clock(),
                 ZoneId::systemDefault, () -> stage);
         javafx.scene.control.Tab timerTab = new javafx.scene.control.Tab("Timer", window.root());
         javafx.scene.control.Tab dayTab = new javafx.scene.control.Tab("Tagesansicht", dashboard.root());
-        javafx.scene.control.TabPane tabs = new javafx.scene.control.TabPane(timerTab, dayTab);
+        CategoriesView categoriesView = new CategoriesView(context.categories(), context.activities(), context.clock(), () -> stage);
+        javafx.scene.control.Tab categoryTab = new javafx.scene.control.Tab("Kategorien", categoriesView.root());
+        javafx.scene.control.TabPane tabs = new javafx.scene.control.TabPane(timerTab, dayTab, categoryTab);
+        context.categories().addListener(() -> Platform.runLater(() -> {
+            if (dayTab.isSelected()) {
+                dashboard.refresh();
+            }
+        }));
         tabs.setTabClosingPolicy(javafx.scene.control.TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
             if (b == dayTab) {
                 dashboard.refresh();
+            } else if (b == categoryTab) {
+                categoriesView.refresh();
             } else {
                 window.refresh();
             }
         });
-        stage.setScene(new Scene(tabs, 980, 700));
+        stage.setScene(new Scene(tabs, 1040, 720));
         stage.setMinWidth(720);
         stage.setMinHeight(520);
 
@@ -110,6 +129,7 @@ public final class TrackerApp extends Application {
         ticker.play();
 
         stage.show();
+        showHandler = this::showWindow;
     }
 
     private void showWindow() {
@@ -117,7 +137,11 @@ public final class TrackerApp extends Application {
             stage.show();
         }
         stage.setIconified(false);
+        // Windows lässt Hintergrundprozesse sonst oft nur in der Taskleiste blinken
+        stage.setAlwaysOnTop(true);
         stage.toFront();
+        stage.requestFocus();
+        stage.setAlwaysOnTop(false);
     }
 
     private void exit() {

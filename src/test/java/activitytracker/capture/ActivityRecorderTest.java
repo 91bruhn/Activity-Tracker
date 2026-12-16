@@ -105,4 +105,26 @@ class ActivityRecorderTest {
         assertEquals("Obsidian", ForegroundWindow.appNameFromExe("C:\\Users\\x\\Obsidian.EXE"));
         assertEquals("", ForegroundWindow.appNameFromExe(""));
     }
+
+    @Test
+    void focusKeepsCountingAcrossTabsOfSameDomainAndResetsOnOtherProgram() {
+        ForegroundWindow reddit1 = CHROME.withTab("reddit.com", "");
+        ForegroundWindow reddit2 = new ForegroundWindow("chrome", "", "anderer Post").withTab("reddit.com", "");
+        sample(0, reddit1);
+        sample(5, reddit2); // Tab-Wechsel innerhalb von reddit.com
+        assertEquals(T0, recorder.currentFocus().orElseThrow().since());
+        assertEquals("reddit.com", recorder.currentFocus().orElseThrow().key());
+
+        sample(6, WORD); // anderes Programm vorne
+        assertEquals("WINWORD", recorder.currentFocus().orElseThrow().key());
+        assertEquals(T0.plusSeconds(6), recorder.currentFocus().orElseThrow().since());
+        sample(7, new ForegroundWindow("WINWORD", "", "Anderes.docx"));
+        assertEquals(T0.plusSeconds(6), recorder.currentFocus().orElseThrow().since());
+
+        sample(8, CHROME.withTab("github.com", ""));
+        assertEquals(T0.plusSeconds(8), recorder.currentFocus().orElseThrow().since());
+
+        recorder.closeAt(T0.plusSeconds(9)); // Leerlauf
+        assertTrue(recorder.currentFocus().isEmpty());
+    }
 }

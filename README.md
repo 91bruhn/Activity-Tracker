@@ -39,13 +39,24 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
 
 - **Timer**: Start und Pause pro Timer, mehrere dürfen gleichzeitig laufen. „Heute gesamt“ zählt
   überlappende Zeit nur einmal. Neue Timer über „+ Timer“, nicht mehr gebrauchte über „…“, „Archivieren“.
+- **Gerade** (rechts im Reiter Timer): welches Programm, bei Browsern welche Seite, gerade erfasst wird,
+  wie lange schon ohne Unterbrechung und wie lange heute insgesamt. Ein Tab-Wechsel innerhalb derselben
+  Domain zählt weiter, ein anderes Programm oder Leerlauf beginnt neu. Darunter die größten Posten des Tages.
 - **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00` (oder kurz `1200`)
   und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
 - **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.
 - **Tagesansicht** (zweiter Reiter): 24-h-Ring mit Mitternacht oben. Außen deine Timer-Blöcke,
-  parallele Timer nebeneinander; innen die erfassten Apps und Domains, Leerlauf grau; die rote Linie ist jetzt.
+  parallele Timer nebeneinander; innen die erfassten Apps und Domains, eingefärbt nach Kategorie (umschaltbar
+  auf „Apps und Domains“), Leerlauf grau; die rote Linie ist jetzt. Unter jedem Timer zeigt ein Balken,
+  wie sich seine Zeit auf die Kategorien verteilt, z.B. wie viel Ablenkung in „Fokus“ steckte.
   In der Mitte die Timer-Summe des Tages. Ziehen auf dem äußeren Ring legt einen Block an (auf 5 Minuten
   gerundet), Klick auf einen Block bearbeitet ihn. Mit ◀ ▶ und dem Kalender wechselst du den Tag.
+- **Kategorien** (dritter Reiter): Regeln ordnen Apps und Domains Kategorien zu, z.B. Domain `reddit.com`
+  zu „Ablenkung“ oder App `WINWORD` zu „Schreiben“. Vier Kategorien mit üblichen Regeln sind voreingestellt
+  und frei änderbar. Eine Domain-Regel gilt auch für Unterdomains, „Fenstertitel enthält“ passt auf Teile des
+  Titels. Bei mehreren passenden Regeln gewinnt die höhere Priorität, sonst Fenstertitel vor Domain vor App.
+  Rechts stehen die größten noch nicht zugeordneten Posten der letzten 7 Tage, „Zuordnen“ legt die Regel mit
+  einem Klick an. Regeln wirken rückwirkend auf alle Tage.
 - **Leerlauf**: nach 3 Minuten ohne Maus oder Tastatur werden laufende Timer zum Zeitpunkt der letzten
   Eingabe pausiert. Bei Rückkehr laufen sie automatisch weiter, und ein Hinweis bietet an, die
   Leerlaufzeit einem Timer zuzubuchen oder sie zu verwerfen.
@@ -98,8 +109,9 @@ idleMinutes=5
 - `browser-extension`: die Erweiterung für Chrome und Firefox (gleiches Skript, eigene `manifest.json`).
 - `store`: SQLite mit Migrationen unter `src/main/resources/db`.
 - `timer`: Timer, Zeitblöcke, Nachbuchen, Summen (`TimerService`).
+- `category`: Kategorien, Regeln und Zuordnung (`Categorizer`, `CategoryService`).
 - `dashboard`: Daten und Geometrie für den 24-h-Ring (`DayData`, `RingMath`).
-- `ui`: JavaFX-Fenster, Tagesansicht (`DayRing`, `DashboardView`), Nachbuchen-Dialog, Tray-Symbol.
+- `ui`: JavaFX-Fenster, Tagesansicht (`DayRing`, `DashboardView`), Kategorien (`CategoriesView`), Nachbuchen-Dialog, Tray-Symbol.
 - `app`: Startpunkt, Einstellungen, Verdrahtung (`AppContext`).
 
 Bekannte Grenzen: Store-Apps (z.B. Rechner, Einstellungen) erscheinen als `ApplicationFrameHost`;

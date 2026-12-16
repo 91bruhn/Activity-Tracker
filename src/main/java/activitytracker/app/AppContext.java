@@ -7,6 +7,8 @@ import activitytracker.capture.PresenceTracker;
 import activitytracker.capture.Sampler;
 import activitytracker.capture.browser.BrowserTabs;
 import activitytracker.capture.browser.TabServer;
+import activitytracker.category.CategoryService;
+import activitytracker.store.CategoryRepository;
 import activitytracker.capture.windows.WindowsProbe;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.Database;
@@ -26,7 +28,9 @@ public final class AppContext implements AutoCloseable {
     private final ActivityRepository activities;
     private final PresenceRepository presences;
     private final TimerService timers;
+    private final CategoryService categories;
     private final Sampler sampler;
+    private final ActivityRecorder recorder;
     private final BrowserTabs browserTabs;
     private final TabServer tabServer;
     private boolean started;
@@ -37,12 +41,13 @@ public final class AppContext implements AutoCloseable {
         this.clock = clock;
         this.activities = new ActivityRepository(db, ZoneId::systemDefault);
         this.presences = new PresenceRepository(db, ZoneId::systemDefault);
+        this.categories = new CategoryService(new CategoryRepository(db));
         this.timers = new TimerService(new TimerRepository(db), new TimeBlockRepository(db, ZoneId::systemDefault), clock);
 
         PresenceTracker presence = new PresenceTracker(presences, settings.idleThreshold(), settings.maxGap(),
                 settings.checkpointEvery());
         presence.addListener(timers);
-        ActivityRecorder recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
+        this.recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
         // Die Erweiterung meldet sich mindestens alle 30 s; nach 75 s ohne Meldung gilt die Domain als unbekannt.
         this.browserTabs = new BrowserTabs(clock, java.time.Duration.ofSeconds(75), settings.storeUrls());
         this.tabServer = new TabServer(browserTabs, clock, settings.extensionPort());
@@ -64,6 +69,7 @@ public final class AppContext implements AutoCloseable {
         // Timer, die beim letzten Mal nicht sauber beendet wurden, enden dort, wo die Erfassung zuletzt lief.
         timers.closeLeftoverBlocks(presences.latestEnd().orElse(clock.instant()));
         timers.seedDefaultsIfEmpty();
+        categories.seedDefaultsIfEmpty();
         started = true;
         tabServer.start();
         sampler.start();
@@ -80,12 +86,21 @@ public final class AppContext implements AutoCloseable {
         timers.timers().forEach(t -> timers.pause(t.id()));
     }
 
+    /** Woran gerade gearbeitet wird, für die Anzeige „Gerade“. */
+    public java.util.Optional<ActivityRecorder.Focus> currentFocus() {
+        return recorder.currentFocus();
+    }
+
     public BrowserTabs browserTabs() {
         return browserTabs;
     }
 
     public Clock clock() {
         return clock;
+    }
+
+    public CategoryService categories() {
+        return categories;
     }
 
     public TimerService timers() {

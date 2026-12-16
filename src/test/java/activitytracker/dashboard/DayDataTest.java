@@ -1,6 +1,8 @@
 package activitytracker.dashboard;
 
 import activitytracker.capture.ForegroundWindow;
+import activitytracker.category.CategoryService;
+import activitytracker.store.CategoryRepository;
 import activitytracker.capture.PresenceState;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.Database;
@@ -49,7 +51,17 @@ class DayDataTest {
             presences.updateEnd(presences.open(PresenceState.ACTIVE, NOON), NOON.plus(Duration.ofMinutes(50)));
             presences.updateEnd(presences.open(PresenceState.IDLE, NOON.plus(Duration.ofMinutes(50))), NOON.plus(Duration.ofMinutes(65)));
 
-            DayData d = DayData.load(DAY, BERLIN, NOON.plus(Duration.ofHours(3)), timers, activities, presences);
+            // 10 min Word direkt nach reddit, Word ist "Schreiben"
+            activities.updateEnd(activities.open(new ForegroundWindow("WINWORD", "", "Arbeit.docx"), NOON.plus(Duration.ofMinutes(10))),
+                    NOON.plus(Duration.ofMinutes(20)));
+            // 5 min unbekannte App
+            activities.updateEnd(activities.open(new ForegroundWindow("foo", "", "?"), NOON.plus(Duration.ofMinutes(20))),
+                    NOON.plus(Duration.ofMinutes(25)));
+            CategoryService categories = new CategoryService(new CategoryRepository(db));
+            categories.seedDefaultsIfEmpty();
+
+            DayData d = DayData.load(DAY, BERLIN, NOON.plus(Duration.ofHours(3)), timers, activities, presences,
+                    categories.categories(), categories.categorizer());
 
             assertEquals(3, d.timerArcs().size());
             DayData.TimerArc early = d.timerArcs().get(0);
@@ -63,6 +75,20 @@ class DayDataTest {
             assertEquals(Duration.ofMinutes(50), d.active());
             assertEquals("reddit.com", d.topDomains().get(0).name());
             assertEquals(Duration.ofMinutes(30 + 120), d.summary().overall());
+
+            assertEquals("Ablenkung", d.activityArcs().get(0).categoryName());
+            assertEquals(java.util.Map.of("Ablenkung", Duration.ofMinutes(10), "Schreiben", Duration.ofMinutes(10),
+                            DayData.NOT_ASSIGNED, Duration.ofMinutes(5)),
+                    d.categoryTotals().stream().collect(java.util.stream.Collectors.toMap(DayData.CategoryTotal::name,
+                            DayData.CategoryTotal::duration)));
+            // Fokus 00:00-00:30 und 12:00-13:30: 10 Ablenkung, 10 Schreiben, 5 nicht zugeordnet, Rest ohne PC-Aktivität
+            var focusCats = d.perTimerCategories().get(focus).stream().collect(java.util.stream.Collectors.toMap(
+                    DayData.CategoryTotal::name, DayData.CategoryTotal::duration));
+            assertEquals(Duration.ofMinutes(10), focusCats.get("Ablenkung"));
+            assertEquals(Duration.ofMinutes(30 + 65), focusCats.get(DayData.OFF_PC)); // inkl. 00:00-00:30
+            // Lockere Arbeit beginnt erst um 13:00, keine PC-Aktivität
+            assertEquals(java.util.List.of(new DayData.CategoryTotal(DayData.OFF_PC, DayData.OFF_PC_COLOR, Duration.ofMinutes(60))),
+                    d.perTimerCategories().get(light));
         }
     }
 }
