@@ -1,6 +1,6 @@
 # Roadmap
 
-1. Grundgerüst und Erfassung: Maven-Projekt, SQLite mit Migrationen, Windows-Watcher für aktives Fenster und Leerlauf, Heartbeat-Zusammenführung
+1. [in Arbeit] Grundgerüst und Erfassung: Maven-Projekt, SQLite mit Migrationen, Windows-Watcher für aktives Fenster und Leerlauf, Heartbeat-Zusammenführung
 2. Timer und Nachbuchen: Timer parallel starten und pausieren, Blöcke nachbuchen, Leerlauf pausiert Timer, JavaFX-Fenster und Tray
 3. Browser-Domains: Erweiterung für Chrome, danach Firefox
 4. Dashboard Tagesansicht: 24-h-Ring mit Timer-Blöcken und automatischer Erfassung
