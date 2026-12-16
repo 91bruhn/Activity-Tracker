@@ -70,8 +70,23 @@ class ManualEntryTest {
         assertEquals(Duration.ofMinutes(minutes), ManualEntry.parseDuration(text));
     }
 
+    @ParameterizedTest
+    @CsvSource({"1120, 11:20", "0930, 09:30", "930, 09:30", "9, 09:00", "23, 23:00", "11:20, 11:20", "11.20, 11:20"})
+    void parsesCompactTimes(String text, String expected) {
+        assertEquals(LocalTime.parse(expected), ManualEntry.parseTime(text));
+    }
+
+    @Test
+    void compactTimesWorkInBooking() {
+        ManualEntry.Range r = ManualEntry.resolve(DAY, "1120", "1235", "", BERLIN);
+        assertEquals(Duration.ofMinutes(75), r.duration());
+    }
+
     @Test
     void rejectsNonsense() {
+        assertThrows(IllegalArgumentException.class, () -> ManualEntry.parseTime("1170"));
+        assertThrows(IllegalArgumentException.class, () -> ManualEntry.parseTime("2400"));
+        assertThrows(IllegalArgumentException.class, () -> ManualEntry.parseTime("12345"));
         assertThrows(IllegalArgumentException.class, () -> ManualEntry.parseDuration("bald"));
         assertThrows(IllegalArgumentException.class, () -> ManualEntry.parseTime("25:00"));
         assertEquals(LocalTime.of(9, 5), ManualEntry.parseTime("9.05"));

@@ -54,8 +54,8 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
         timer.setCellFactory(l -> new TimerCell());
         timer.setButtonCell(new TimerCell());
         date.setValue(day);
-        start.setPromptText("z.B. 12:00");
-        end.setPromptText("z.B. 13:20");
+        start.setPromptText("z.B. 12:00 oder 1200");
+        end.setPromptText("z.B. 13:20 oder 1320");
         duration.setPromptText("z.B. 1 h 20 min, 80 oder 1:20");
         note.setPromptText("optional, z.B. Mittagspause");
         error.setTextFill(Color.web("#C62828"));

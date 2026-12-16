@@ -69,14 +69,24 @@ public final class ManualEntry {
         return new Range(s, e);
     }
 
-    /** "12:00", "12.00", "9:05". */
+    /** "12:00", "12.00", "9:05", "1120" (11:20), "930" (9:30), "9" (9:00). */
     public static LocalTime parseTime(String text) {
-        Matcher m = CLOCK_LIKE.matcher(text.strip());
-        if (!m.matches()) {
-            throw new IllegalArgumentException("Uhrzeit nicht erkannt: \"" + text + "\" (Beispiel: 12:00)");
+        String t = text.strip();
+        int h;
+        int min;
+        Matcher m = CLOCK_LIKE.matcher(t);
+        if (m.matches()) {
+            h = Integer.parseInt(m.group(1));
+            min = Integer.parseInt(m.group(2));
+        } else if (t.matches("\\d{3,4}")) {
+            h = Integer.parseInt(t.substring(0, t.length() - 2));
+            min = Integer.parseInt(t.substring(t.length() - 2));
+        } else if (t.matches("\\d{1,2}")) {
+            h = Integer.parseInt(t);
+            min = 0;
+        } else {
+            throw new IllegalArgumentException("Uhrzeit nicht erkannt: \"" + text + "\" (Beispiele: 12:00 oder 1200)");
         }
-        int h = Integer.parseInt(m.group(1));
-        int min = Integer.parseInt(m.group(2));
         if (h > 23 || min > 59) {
             throw new IllegalArgumentException("Uhrzeit ungültig: \"" + text + "\"");
         }
