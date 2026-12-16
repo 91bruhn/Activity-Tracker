@@ -97,6 +97,31 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
         }
     }
 
+    /** Alle Aktivitäten, die [from, to) berühren, nach Start sortiert. */
+    public List<ActivitySpan> between(Instant from, Instant to) {
+        String sql = "SELECT start_ms, end_ms, app, domain FROM activity WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms";
+        synchronized (db) {
+            try (PreparedStatement ps = db.connection().prepareStatement(sql)) {
+                ps.setLong(1, from.toEpochMilli());
+                ps.setLong(2, to.toEpochMilli());
+                List<ActivitySpan> result = new ArrayList<>();
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String domain = rs.getString(4);
+                        result.add(new ActivitySpan(Instant.ofEpochMilli(rs.getLong(1)), Instant.ofEpochMilli(rs.getLong(2)),
+                                rs.getString(3), domain == null ? "" : domain));
+                    }
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new StoreException("Aktivitäten nicht lesbar", e);
+            }
+        }
+    }
+
+    public record ActivitySpan(Instant start, Instant end, String app, String domain) {
+    }
+
     /** {@code app} ist je nach Auswertung der App-Name oder die Domain. */
     public record AppTotal(String app, Duration total) {
     }

@@ -42,11 +42,14 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
     private final TextField note = new TextField();
     private final Label error = new Label();
 
-    /** Neuer Block. {@code preset} darf {@code null} sein. */
-    BookingDialog(Window owner, List<Timer> timers, LocalDate day, ZoneId zone, TimeBlock preset) {
+    /**
+     * @param preset  Vorbelegung, darf {@code null} sein
+     * @param editing {@code true} beim Bearbeiten eines vorhandenen Blocks, {@code false} beim Nachbuchen
+     */
+    BookingDialog(Window owner, List<Timer> timers, LocalDate day, ZoneId zone, TimeBlock preset, boolean editing) {
         initOwner(owner);
-        setTitle(preset == null ? "Zeit nachbuchen" : "Block bearbeiten");
-        setHeaderText(preset == null
+        setTitle(!editing ? "Zeit nachbuchen" : "Block bearbeiten");
+        setHeaderText(!editing
                 ? "Zwei von drei Angaben reichen: Start, Ende oder Dauer."
                 : "Start, Ende oder Dauer ändern. Zwei Angaben reichen.");
 
@@ -61,6 +64,9 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
         error.setTextFill(Color.web("#C62828"));
         error.setWrapText(true);
 
+        if (!timers.isEmpty()) {
+            timer.setValue(timers.get(0));
+        }
         if (preset != null) {
             timers.stream().filter(t -> t.id() == preset.timerId()).findFirst().ifPresent(timer::setValue);
             ZonedDateTime s = preset.start().atZone(zone);
@@ -70,8 +76,6 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
                 end.setText(Format.TIME.format(preset.end().atZone(zone)));
             }
             note.setText(preset.note() == null ? "" : preset.note());
-        } else if (!timers.isEmpty()) {
-            timer.setValue(timers.get(0));
         }
 
         GridPane grid = new GridPane();
@@ -91,7 +95,7 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
 
         // Eingaben prüfen, bevor der Dialog schließt; bei Fehlern bleibt er offen.
         Button ok = (Button) getDialogPane().lookupButton(ButtonType.OK);
-        ok.setText(preset == null ? "Buchen" : "Speichern");
+        ok.setText(!editing ? "Buchen" : "Speichern");
         ((Button) getDialogPane().lookupButton(ButtonType.CANCEL)).setText("Abbrechen");
         ok.addEventFilter(ActionEvent.ACTION, e -> {
             try {

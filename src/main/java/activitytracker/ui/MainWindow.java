@@ -7,7 +7,6 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
@@ -297,31 +296,16 @@ final class MainWindow {
     }
 
     private void openBooking(TimeBlock preset) {
-        if (preset != null && preset.isRunning()) {
-            showError("Dieser Block läuft noch. Bitte den Timer erst pausieren, dann bearbeiten.");
-            return;
+        if (preset == null) {
+            Bookings.openNew(owner.get(), service, LocalDate.now(clock.withZone(zone.get())), zone.get(), null, null);
+        } else {
+            Bookings.openEdit(owner.get(), service, zone.get(), preset);
         }
-        LocalDate day = LocalDate.now(clock.withZone(zone.get()));
-        BookingDialog dialog = new BookingDialog(owner.get(), service.timers(), day, zone.get(), preset);
-        dialog.showAndWait().ifPresent(b -> {
-            try {
-                if (preset == null) {
-                    service.book(b.timerId(), b.start(), b.end(), b.note());
-                } else {
-                    service.edit(new TimeBlock(preset.id(), b.timerId(), b.start(), b.end(), preset.source(), b.note()));
-                }
-                refresh();
-            } catch (RuntimeException ex) {
-                showError(ex.getMessage());
-            }
-        });
+        refresh();
     }
 
     private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, message);
-        alert.initOwner(owner.get());
-        alert.setHeaderText(null);
-        alert.showAndWait();
+        Bookings.showError(owner.get(), message);
     }
 
     private static String toHex(Color c) {

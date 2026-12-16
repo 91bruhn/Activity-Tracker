@@ -42,6 +42,10 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
 - **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00` (oder kurz `1200`)
   und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
 - **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.
+- **Tagesansicht** (zweiter Reiter): 24-h-Ring mit Mitternacht oben. Außen deine Timer-Blöcke,
+  parallele Timer nebeneinander; innen die erfassten Apps und Domains, Leerlauf grau; die rote Linie ist jetzt.
+  In der Mitte die Timer-Summe des Tages. Ziehen auf dem äußeren Ring legt einen Block an (auf 5 Minuten
+  gerundet), Klick auf einen Block bearbeitet ihn. Mit ◀ ▶ und dem Kalender wechselst du den Tag.
 - **Leerlauf**: nach 3 Minuten ohne Maus oder Tastatur werden laufende Timer zum Zeitpunkt der letzten
   Eingabe pausiert. Bei Rückkehr laufen sie automatisch weiter, und ein Hinweis bietet an, die
   Leerlaufzeit einem Timer zuzubuchen oder sie zu verwerfen.
@@ -94,7 +98,8 @@ idleMinutes=5
 - `browser-extension`: die Erweiterung für Chrome und Firefox (gleiches Skript, eigene `manifest.json`).
 - `store`: SQLite mit Migrationen unter `src/main/resources/db`.
 - `timer`: Timer, Zeitblöcke, Nachbuchen, Summen (`TimerService`).
-- `ui`: JavaFX-Fenster, Nachbuchen-Dialog, Tray-Symbol.
+- `dashboard`: Daten und Geometrie für den 24-h-Ring (`DayData`, `RingMath`).
+- `ui`: JavaFX-Fenster, Tagesansicht (`DayRing`, `DashboardView`), Nachbuchen-Dialog, Tray-Symbol.
 - `app`: Startpunkt, Einstellungen, Verdrahtung (`AppContext`).
 
 Bekannte Grenzen: Store-Apps (z.B. Rechner, Einstellungen) erscheinen als `ApplicationFrameHost`;
