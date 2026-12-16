@@ -38,9 +38,22 @@ public final class TrackerApp extends Application {
 
         stage.setTitle("Activity-Tracker");
         stage.getIcons().setAll(Icons.windowIcons());
-        stage.setScene(new Scene(window.root(), 760, 640));
-        stage.setMinWidth(560);
-        stage.setMinHeight(420);
+        DashboardView dashboard = new DashboardView(service, context.activities(), context.presences(), context.clock(),
+                ZoneId::systemDefault, () -> stage);
+        javafx.scene.control.Tab timerTab = new javafx.scene.control.Tab("Timer", window.root());
+        javafx.scene.control.Tab dayTab = new javafx.scene.control.Tab("Tagesansicht", dashboard.root());
+        javafx.scene.control.TabPane tabs = new javafx.scene.control.TabPane(timerTab, dayTab);
+        tabs.setTabClosingPolicy(javafx.scene.control.TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
+            if (b == dayTab) {
+                dashboard.refresh();
+            } else {
+                window.refresh();
+            }
+        });
+        stage.setScene(new Scene(tabs, 980, 700));
+        stage.setMinWidth(720);
+        stage.setMinHeight(520);
 
         if (TrayIntegration.isSupported()) {
             Platform.setImplicitExit(false);
@@ -56,7 +69,12 @@ public final class TrackerApp extends Application {
         service.addListener(new TimerService.Listener() {
             @Override
             public void changed() {
-                Platform.runLater(window::refresh);
+                Platform.runLater(() -> {
+                    window.refresh();
+                    if (dayTab.isSelected()) {
+                        dashboard.refresh();
+                    }
+                });
                 if (tray != null) {
                     tray.refresh();
                 }
@@ -76,10 +94,18 @@ public final class TrackerApp extends Application {
 
         // Laufende Timer jede Sekunde neu anzeigen.
         javafx.animation.Timeline ticker = new javafx.animation.Timeline(new KeyFrame(Duration.seconds(1), e -> {
-            if (stage.isShowing()) {
+            if (stage.isShowing() && timerTab.isSelected()) {
                 window.refresh();
             }
         }));
+        // Die Tagesansicht reicht alle 30 s neu zu zeichnen.
+        javafx.animation.Timeline dayTicker = new javafx.animation.Timeline(new KeyFrame(Duration.seconds(30), e -> {
+            if (stage.isShowing() && dayTab.isSelected()) {
+                dashboard.refresh();
+            }
+        }));
+        dayTicker.setCycleCount(Animation.INDEFINITE);
+        dayTicker.play();
         ticker.setCycleCount(Animation.INDEFINITE);
         ticker.play();
 

@@ -81,6 +81,27 @@ public final class PresenceRepository implements IntervalStore<PresenceState> {
         }
     }
 
+    /** Intervalle eines Zustands, die [from, to) berühren, als Paare [start, ende]. */
+    public java.util.List<Instant[]> between(PresenceState state, Instant from, Instant to) {
+        String sql = "SELECT start_ms, end_ms FROM presence WHERE state = ? AND end_ms > ? AND start_ms < ? ORDER BY start_ms";
+        synchronized (db) {
+            try (PreparedStatement ps = db.connection().prepareStatement(sql)) {
+                ps.setString(1, state.dbValue());
+                ps.setLong(2, from.toEpochMilli());
+                ps.setLong(3, to.toEpochMilli());
+                java.util.List<Instant[]> result = new java.util.ArrayList<>();
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        result.add(new Instant[]{Instant.ofEpochMilli(rs.getLong(1)), Instant.ofEpochMilli(rs.getLong(2))});
+                    }
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new StoreException("Anwesenheit nicht lesbar", e);
+            }
+        }
+    }
+
     /** Spätestes gespeichertes Ende, z.B. um nach einem Absturz offene Timer sinnvoll zu schließen. */
     public java.util.Optional<Instant> latestEnd() {
         synchronized (db) {
