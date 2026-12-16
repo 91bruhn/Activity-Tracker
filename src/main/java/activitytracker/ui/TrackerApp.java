@@ -20,9 +20,18 @@ import java.util.stream.Collectors;
 public final class TrackerApp extends Application {
 
     private static AppContext context;
+    private static volatile Runnable showHandler;
 
     private Stage stage;
     private TrayIntegration tray;
+
+    /** Holt das Fenster nach vorn, z.B. wenn die App ein zweites Mal gestartet wird. Vor dem Start ohne Wirkung. */
+    public static void requestShow() {
+        Runnable h = showHandler;
+        if (h != null) {
+            Platform.runLater(h);
+        }
+    }
 
     /** Muss vor {@link Application#launch} gesetzt werden. */
     public static void setContext(AppContext ctx) {
@@ -119,6 +128,7 @@ public final class TrackerApp extends Application {
         ticker.play();
 
         stage.show();
+        showHandler = this::showWindow;
     }
 
     private void showWindow() {
@@ -126,7 +136,11 @@ public final class TrackerApp extends Application {
             stage.show();
         }
         stage.setIconified(false);
+        // Windows lässt Hintergrundprozesse sonst oft nur in der Taskleiste blinken
+        stage.setAlwaysOnTop(true);
         stage.toFront();
+        stage.requestFocus();
+        stage.setAlwaysOnTop(false);
     }
 
     private void exit() {

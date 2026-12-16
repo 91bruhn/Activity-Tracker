@@ -85,6 +85,9 @@
                     <options>
                         <!-- SQLite, JNA und JavaFX laden native Bibliotheken; ohne das warnt Java 24+ -->
                         <option>--enable-native-access=ALL-UNNAMED,javafx.graphics</option>
+                        <!-- Maven reicht die Ausgabe als Bytes durch; Git Bash und Windows Terminal erwarten UTF-8 -->
+                        <option>-Dstdout.encoding=UTF-8</option>
+                        <option>-Dstderr.encoding=UTF-8</option>
                     </options>
                 </configuration>
             </plugin>

@@ -30,15 +30,22 @@ public final class Main {
 
     public static void main(String[] args) {
         Settings settings = Settings.load();
+        boolean report = args.length > 0 && args[0].equals("--report");
+        if (!report && !SingleInstance.acquire(settings.databaseFile())) {
+            // Kein Fehler: die laufende Instanz holt ihr Fenster nach vorn.
+            if (SingleInstance.requestShow(settings.databaseFile())) {
+                System.out.println("Activity-Tracker läuft bereits, das Fenster wird nach vorn geholt.");
+            } else {
+                System.out.println("Activity-Tracker läuft bereits. Das Fenster öffnest du über das Tray-Symbol.");
+            }
+            return;
+        }
         try (AppContext ctx = new AppContext(settings, Clock.systemUTC())) {
-            if (args.length > 0 && args[0].equals("--report")) {
+            if (report) {
                 printReport(ctx.activities(), ctx.presences());
                 return;
             }
-            if (!SingleInstance.acquire(settings.databaseFile())) {
-                System.err.println("Activity-Tracker läuft bereits. Das Fenster öffnest du über das Tray-Symbol.");
-                System.exit(1);
-            }
+            SingleInstance.watchShowRequests(settings.databaseFile(), Duration.ofMillis(700), TrackerApp::requestShow);
             // Beim Abmelden oder Herunterfahren von Windows läuft JavaFX' stop() nicht immer.
             Runtime.getRuntime().addShutdownHook(new Thread(ctx::stopTracking, "shutdown"));
             ctx.startTracking();
