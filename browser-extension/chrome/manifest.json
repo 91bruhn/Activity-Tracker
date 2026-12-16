@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Activity-Tracker",
+  "version": "0.1.0",
+  "description": "Meldet die Domain des aktiven Tabs an den lokalen Activity-Tracker. Daten verlassen den Rechner nicht.",
+  "permissions": ["tabs", "alarms"],
+  "host_permissions": ["http://127.0.0.1:5612/*"],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

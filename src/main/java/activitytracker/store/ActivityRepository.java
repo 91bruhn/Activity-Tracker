@@ -27,7 +27,7 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
 
     @Override
     public long open(ForegroundWindow w, Instant start) {
-        String sql = "INSERT INTO activity (start_ms, end_ms, tz, app, exe, title) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO activity (start_ms, end_ms, tz, app, exe, title, domain, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         synchronized (db) {
             try (PreparedStatement ps = db.connection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setLong(1, start.toEpochMilli());
@@ -36,6 +36,8 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
                 ps.setString(4, w.app());
                 ps.setString(5, w.exePath());
                 ps.setString(6, w.title());
+                ps.setString(7, w.domain().isEmpty() ? null : w.domain());
+                ps.setString(8, w.url().isEmpty() ? null : w.url());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     keys.next();
@@ -62,13 +64,18 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
 
     /** Summe pro App im Zeitraum [from, to), Intervalle am Rand werden abgeschnitten. Größte zuerst. */
     public List<AppTotal> totalsByApp(Instant from, Instant to) {
-        String sql = """
-                SELECT app, SUM(MIN(end_ms, ?) - MAX(start_ms, ?)) AS ms
-                FROM activity
-                WHERE end_ms > ? AND start_ms < ?
-                GROUP BY app
-                ORDER BY ms DESC
-                """;
+        return totalsBy("app", "1 = 1", from, to);
+    }
+
+    /** Summe pro Domain im Zeitraum [from, to), nur Zeiten mit bekannter Domain. Größte zuerst. */
+    public List<AppTotal> totalsByDomain(Instant from, Instant to) {
+        return totalsBy("domain", "domain IS NOT NULL", from, to);
+    }
+
+    private List<AppTotal> totalsBy(String column, String filter, Instant from, Instant to) {
+        String sql = "SELECT " + column + ", SUM(MIN(end_ms, ?) - MAX(start_ms, ?)) AS ms FROM activity"
+                + " WHERE end_ms > ? AND start_ms < ? AND " + filter
+                + " GROUP BY " + column + " ORDER BY ms DESC";
         long f = from.toEpochMilli();
         long t = to.toEpochMilli();
         synchronized (db) {
@@ -90,6 +97,7 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
         }
     }
 
+    /** {@code app} ist je nach Auswertung der App-Name oder die Domain. */
     public record AppTotal(String app, Duration total) {
     }
 }

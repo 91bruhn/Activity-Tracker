@@ -91,6 +91,15 @@ class ActivityRecorderTest {
     }
 
     @Test
+    void domainChangeInSameBrowserWindowStartsNewInterval() {
+        sample(0, CHROME.withTab("reddit.com", ""));
+        sample(1, CHROME.withTab("reddit.com", ""));
+        sample(2, CHROME.withTab("scholar.google.de", ""));
+        assertEquals(2, store.rows.size());
+        assertEquals("scholar.google.de", store.rows.get(1).value().domain());
+    }
+
+    @Test
     void appNameIsDerivedFromExe() {
         assertEquals("chrome", ForegroundWindow.appNameFromExe("C:\\Program Files\\Google\\chrome.exe"));
         assertEquals("Obsidian", ForegroundWindow.appNameFromExe("C:\\Users\\x\\Obsidian.EXE"));

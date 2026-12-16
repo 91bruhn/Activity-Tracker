@@ -18,8 +18,11 @@ import java.util.Properties;
  * @param pollInterval    wie oft das System abgefragt wird
  * @param checkpointEvery wie oft offene Intervalle gespeichert werden
  * @param databaseFile    Pfad zur SQLite-Datei
+ * @param extensionPort   Port, an den die Browser-Erweiterung meldet (Standard 5612)
+ * @param storeUrls       volle URLs speichern statt nur der Domain (Standard aus)
  */
-public record Settings(Duration idleThreshold, Duration pollInterval, Duration checkpointEvery, Path databaseFile) {
+public record Settings(Duration idleThreshold, Duration pollInterval, Duration checkpointEvery, Path databaseFile,
+                       int extensionPort, boolean storeUrls) {
 
     static final String FILE_NAME = "settings.properties";
 
@@ -36,7 +39,9 @@ public record Settings(Duration idleThreshold, Duration pollInterval, Duration c
                 Duration.ofMinutes(number("idleMinutes", 3, file)),
                 Duration.ofSeconds(number("pollSeconds", 1, file)),
                 Duration.ofSeconds(number("checkpointSeconds", 15, file)),
-                dbFile);
+                dbFile,
+                (int) number("extensionPort", 5612, file),
+                Boolean.parseBoolean(System.getProperty("tracker.storeUrls", file.getProperty("storeUrls", "false")).strip()));
     }
 
     private static long number(String key, long fallback, Properties file) {
