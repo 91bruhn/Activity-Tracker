@@ -3,7 +3,7 @@ package activitytracker.capture;
 import java.time.Duration;
 import java.time.Instant;
 
-/** Ein noch offenes, bereits gespeichertes Intervall. Nur fuer die Tracker in diesem Paket. */
+/** Ein noch offenes, bereits gespeichertes Intervall. Nur für die Tracker in diesem Paket. */
 final class OpenInterval<T> {
 
     final long id;
@@ -20,7 +20,7 @@ final class OpenInterval<T> {
         this.lastCheckpoint = start;
     }
 
-    /** Verlaengert das Intervall und schreibt das Ende, wenn seit dem letzten Schreiben {@code every} vergangen ist. */
+    /** Verlängert das Intervall und schreibt das Ende, wenn seit dem letzten Schreiben {@code every} vergangen ist. */
     void extendTo(Instant newEnd, Duration every, IntervalStore<T> store) {
         end = newEnd;
         if (Duration.between(lastCheckpoint, newEnd).compareTo(every) >= 0) {
@@ -29,7 +29,7 @@ final class OpenInterval<T> {
         }
     }
 
-    /** Schliesst das Intervall endgueltig. Ein Ende vor dem Start wird auf den Start gesetzt. */
+    /** Schliesst das Intervall endgültig. Ein Ende vor dem Start wird auf den Start gesetzt. */
     void closeAt(Instant closeAt, IntervalStore<T> store) {
         end = closeAt.isBefore(start) ? start : closeAt;
         store.updateEnd(id, end);

@@ -42,7 +42,7 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
                     return keys.getLong(1);
                 }
             } catch (SQLException e) {
-                throw new StoreException("Aktivitaet nicht gespeichert", e);
+                throw new StoreException("Aktivität nicht gespeichert", e);
             }
         }
     }
@@ -55,12 +55,12 @@ public final class ActivityRepository implements IntervalStore<ForegroundWindow>
                 ps.setLong(2, id);
                 ps.executeUpdate();
             } catch (SQLException e) {
-                throw new StoreException("Aktivitaet nicht aktualisiert", e);
+                throw new StoreException("Aktivität nicht aktualisiert", e);
             }
         }
     }
 
-    /** Summe pro App im Zeitraum [from, to), Intervalle am Rand werden abgeschnitten. Groesste zuerst. */
+    /** Summe pro App im Zeitraum [from, to), Intervalle am Rand werden abgeschnitten. Größte zuerst. */
     public List<AppTotal> totalsByApp(Instant from, Instant to) {
         String sql = """
                 SELECT app, SUM(MIN(end_ms, ?) - MAX(start_ms, ?)) AS ms

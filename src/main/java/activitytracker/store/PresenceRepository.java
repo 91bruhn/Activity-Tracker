@@ -80,4 +80,17 @@ public final class PresenceRepository implements IntervalStore<PresenceState> {
             }
         }
     }
+
+    /** Spätestes gespeichertes Ende, z.B. um nach einem Absturz offene Timer sinnvoll zu schließen. */
+    public java.util.Optional<Instant> latestEnd() {
+        synchronized (db) {
+            try (Statement s = db.connection().createStatement();
+                 ResultSet rs = s.executeQuery("SELECT MAX(end_ms) FROM presence")) {
+                long ms = rs.getLong(1);
+                return rs.wasNull() ? java.util.Optional.empty() : java.util.Optional.of(Instant.ofEpochMilli(ms));
+            } catch (SQLException e) {
+                throw new StoreException("Anwesenheit nicht lesbar", e);
+            }
+        }
+    }
 }

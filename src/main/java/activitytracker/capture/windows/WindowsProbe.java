@@ -15,9 +15,9 @@ import java.time.Duration;
 import java.util.Optional;
 
 /**
- * Windows-Implementierung ueber Win32-Aufrufe per JNA:
- * {@code GetForegroundWindow} fuer das aktive Fenster und {@code GetLastInputInfo} fuer den Leerlauf.
- * Ein globaler Tastatur- oder Maus-Hook ist dafuer nicht noetig.
+ * Windows-Implementierung über Win32-Aufrufe per JNA:
+ * {@code GetForegroundWindow} für das aktive Fenster und {@code GetLastInputInfo} für den Leerlauf.
+ * Ein globaler Tastatur- oder Maus-Hook ist dafür nicht nötig.
  */
 public final class WindowsProbe implements PlatformProbe {
 
@@ -40,7 +40,7 @@ public final class WindowsProbe implements PlatformProbe {
         if (!User32.INSTANCE.GetLastInputInfo(info)) {
             return Duration.ZERO;
         }
-        // Beide Werte sind 32-Bit-Millisekundenzaehler; die vorzeichenlose Differenz ist auch nach einem Ueberlauf (49 Tage) korrekt.
+        // Beide Werte sind 32-Bit-Millisekundenzähler; die vorzeichenlose Differenz ist auch nach einem Überlauf (49 Tage) korrekt.
         int now = Kernel32.INSTANCE.GetTickCount();
         return Duration.ofMillis(Integer.toUnsignedLong(now - info.dwTime));
     }

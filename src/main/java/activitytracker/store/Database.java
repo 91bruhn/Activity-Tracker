@@ -15,11 +15,11 @@ import java.util.List;
 
 /**
  * Die lokale SQLite-Datei. Migrationen liegen unter {@code src/main/resources/db} und werden
- * ueber {@code PRAGMA user_version} nachgehalten.
+ * über {@code PRAGMA user_version} nachgehalten.
  */
 public final class Database implements AutoCloseable {
 
-    /** Reihenfolge = Versionsnummer. Neue Migrationen nur hinten anhaengen. */
+    /** Reihenfolge = Versionsnummer. Neue Migrationen nur hinten anhängen. */
     static final List<String> MIGRATIONS = List.of("db/V1__schema.sql");
 
     private final Connection connection;
@@ -45,7 +45,7 @@ public final class Database implements AutoCloseable {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (SQLException e) {
-            throw new StoreException("Datenbank konnte nicht geoeffnet werden: " + file, e);
+            throw new StoreException("Datenbank konnte nicht geöffnet werden: " + file, e);
         }
     }
 
@@ -77,7 +77,7 @@ public final class Database implements AutoCloseable {
         }
     }
 
-    /** Trennt an Semikolons; Kommentarzeilen werden entfernt. Reicht fuer unsere einfachen Migrationen. */
+    /** Trennt an Semikolons; Kommentarzeilen werden entfernt. Reicht für unsere einfachen Migrationen. */
     static List<String> splitStatements(String sql) {
         StringBuilder cleaned = new StringBuilder();
         for (String line : sql.split("\\R")) {
