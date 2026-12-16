@@ -33,7 +33,8 @@ public final class TrackerApp extends Application {
     public void start(Stage primaryStage) {
         this.stage = primaryStage;
         TimerService service = context.timers();
-        MainWindow window = new MainWindow(service, context.clock(), ZoneId::systemDefault, () -> stage);
+        MainWindow window = new MainWindow(service, context.clock(), ZoneId::systemDefault, () -> stage,
+                context.browserTabs()::lastReport);
 
         stage.setTitle("Activity-Tracker");
         stage.getIcons().setAll(Icons.windowIcons());

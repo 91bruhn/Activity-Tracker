@@ -5,6 +5,8 @@ import activitytracker.capture.NoOpProbe;
 import activitytracker.capture.PlatformProbe;
 import activitytracker.capture.PresenceTracker;
 import activitytracker.capture.Sampler;
+import activitytracker.capture.browser.BrowserTabs;
+import activitytracker.capture.browser.TabServer;
 import activitytracker.capture.windows.WindowsProbe;
 import activitytracker.store.ActivityRepository;
 import activitytracker.store.Database;
@@ -25,6 +27,8 @@ public final class AppContext implements AutoCloseable {
     private final PresenceRepository presences;
     private final TimerService timers;
     private final Sampler sampler;
+    private final BrowserTabs browserTabs;
+    private final TabServer tabServer;
     private boolean started;
     private boolean stopped;
 
@@ -39,7 +43,10 @@ public final class AppContext implements AutoCloseable {
                 settings.checkpointEvery());
         presence.addListener(timers);
         ActivityRecorder recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
-        this.sampler = new Sampler(probeForThisSystem(), presence, recorder, clock, settings.pollInterval());
+        // Die Erweiterung meldet sich mindestens alle 30 s; nach 75 s ohne Meldung gilt die Domain als unbekannt.
+        this.browserTabs = new BrowserTabs(clock, java.time.Duration.ofSeconds(75), settings.storeUrls());
+        this.tabServer = new TabServer(browserTabs, clock, settings.extensionPort());
+        this.sampler = new Sampler(probeForThisSystem(), presence, recorder, clock, settings.pollInterval(), browserTabs);
     }
 
     private static PlatformProbe probeForThisSystem() {
@@ -58,6 +65,7 @@ public final class AppContext implements AutoCloseable {
         timers.closeLeftoverBlocks(presences.latestEnd().orElse(clock.instant()));
         timers.seedDefaultsIfEmpty();
         started = true;
+        tabServer.start();
         sampler.start();
     }
 
@@ -67,8 +75,13 @@ public final class AppContext implements AutoCloseable {
             return;
         }
         stopped = true;
+        tabServer.stop();
         sampler.stop();
         timers.timers().forEach(t -> timers.pause(t.id()));
+    }
+
+    public BrowserTabs browserTabs() {
+        return browserTabs;
     }
 
     public Clock clock() {

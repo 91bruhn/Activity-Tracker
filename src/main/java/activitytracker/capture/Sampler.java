@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -20,10 +21,18 @@ public final class Sampler {
     private final ActivityRecorder activity;
     private final Clock clock;
     private final Duration interval;
+    private final UnaryOperator<ForegroundWindow> enricher;
     private ScheduledExecutorService executor;
 
     public Sampler(PlatformProbe probe, PresenceTracker presence, ActivityRecorder activity, Clock clock,
                    Duration interval) {
+        this(probe, presence, activity, clock, interval, UnaryOperator.identity());
+    }
+
+    /** @param enricher ergänzt das Fenster, z.B. um die Domain aus der Browser-Erweiterung */
+    public Sampler(PlatformProbe probe, PresenceTracker presence, ActivityRecorder activity, Clock clock,
+                   Duration interval, UnaryOperator<ForegroundWindow> enricher) {
+        this.enricher = java.util.Objects.requireNonNull(enricher);
         this.probe = Objects.requireNonNull(probe);
         this.presence = Objects.requireNonNull(presence);
         this.activity = Objects.requireNonNull(activity);
@@ -38,7 +47,7 @@ public final class Sampler {
         if (presence.isIdle()) {
             activity.closeAt(presence.idleSince());
         } else {
-            activity.onSample(now, probe.foregroundWindow());
+            activity.onSample(now, probe.foregroundWindow().map(enricher));
         }
     }
 

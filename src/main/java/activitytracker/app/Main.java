@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Startpunkt.
@@ -58,6 +59,14 @@ public final class Main {
         System.out.println();
         for (ActivityRepository.AppTotal t : activities.totalsByApp(from, to)) {
             System.out.printf("  %-30s %s%n", t.app().isEmpty() ? "(unbekannt)" : t.app(), format(t.total()));
+        }
+        List<ActivityRepository.AppTotal> domains = activities.totalsByDomain(from, to);
+        if (!domains.isEmpty()) {
+            System.out.println();
+            System.out.println("Domains im Browser");
+            for (ActivityRepository.AppTotal t : domains) {
+                System.out.printf("  %-30s %s%n", t.app(), format(t.total()));
+            }
         }
     }
 

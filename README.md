@@ -46,6 +46,29 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
   Eingabe pausiert. Bei Rückkehr laufen sie automatisch weiter, und ein Hinweis bietet an, die
   Leerlaufzeit einem Timer zuzubuchen oder sie zu verwerfen.
 
+## Browser-Erweiterung (Domains wie reddit.com)
+
+Die Erweiterung meldet der laufenden App die Adresse des aktiven Tabs, nur an `127.0.0.1`.
+Gespeichert wird standardmäßig nur die Domain, nicht die volle URL. Private Fenster werden nie gemeldet.
+
+**Chrome** (gilt auch für Edge):
+
+1. `chrome://extensions` öffnen, oben rechts „Entwicklermodus“ einschalten.
+2. „Entpackte Erweiterung laden“ und den Ordner `browser-extension/chrome` wählen.
+
+**Firefox**:
+
+1. `about:debugging#/runtime/this-firefox` öffnen, „Temporäres Add-on laden“ und
+   `browser-extension/firefox/manifest.json` wählen.
+2. In `about:addons` bei „Activity-Tracker“ unter „Berechtigungen“ den Zugriff auf `127.0.0.1` erlauben,
+   falls Firefox ihn nicht schon beim Laden erteilt hat.
+
+Ein temporäres Add-on verschwindet beim Neustart von Firefox. Dauerhaft geht es, wenn man die Erweiterung
+bei Mozilla als „nicht gelistet“ signieren lässt; das ist ein späterer Schritt.
+
+Ob es funktioniert, zeigt das Fenster oben unter der Gesamtzeit („Browser-Erweiterung: chrome meldete vor 3 s“).
+Die Zeiten pro Domain stehen im Report (`--report`) und später im Dashboard.
+
 ## Einstellungen
 
 Datei `%LOCALAPPDATA%\ActivityTracker\settings.properties` (neben der Datenbank), z.B.:
@@ -59,12 +82,16 @@ idleMinutes=5
 | `idleMinutes` | 3 | Minuten ohne Eingabe bis Leerlauf |
 | `pollSeconds` | 1 | Abfrage-Intervall |
 | `checkpointSeconds` | 15 | wie oft offene Intervalle gespeichert werden |
+| `extensionPort` | 5612 | Port für die Browser-Erweiterung (bei Änderung auch in der Erweiterung anpassen) |
+| `storeUrls` | false | `true` speichert die volle URL statt nur der Domain |
 
 ## Aufbau
 
 - `capture`: Erfassung. `PlatformProbe` fragt das System ab, `PresenceTracker` erkennt Leerlauf,
   `ActivityRecorder` fasst gleiche Fenster zu Intervallen zusammen, `Sampler` taktet beides.
 - `capture.windows`: Win32-Aufrufe per JNA (`GetForegroundWindow`, `GetLastInputInfo`).
+- `capture.browser`: Empfänger für die Browser-Erweiterung (`TabServer`) und Zuordnung der Domain zum Fenster (`BrowserTabs`).
+- `browser-extension`: die Erweiterung für Chrome und Firefox (gleiches Skript, eigene `manifest.json`).
 - `store`: SQLite mit Migrationen unter `src/main/resources/db`.
 - `timer`: Timer, Zeitblöcke, Nachbuchen, Summen (`TimerService`).
 - `ui`: JavaFX-Fenster, Nachbuchen-Dialog, Tray-Symbol.

@@ -56,6 +56,23 @@ class DatabaseTest {
     }
 
     @Test
+    void totalsByDomainOnlyCountKnownDomains() {
+        try (Database db = Database.open(dir.resolve("d.db"))) {
+            ActivityRepository repo = new ActivityRepository(db, () -> BERLIN);
+            ForegroundWindow chrome = new ForegroundWindow("chrome", "", "x");
+            repo.updateEnd(repo.open(chrome.withTab("reddit.com", ""), T0), T0.plus(Duration.ofMinutes(20)));
+            repo.updateEnd(repo.open(chrome.withTab("arxiv.org", ""), T0.plus(Duration.ofMinutes(20))), T0.plus(Duration.ofMinutes(50)));
+            repo.updateEnd(repo.open(chrome, T0.plus(Duration.ofMinutes(50))), T0.plus(Duration.ofMinutes(55)));
+
+            assertEquals(List.of(
+                    new ActivityRepository.AppTotal("arxiv.org", Duration.ofMinutes(30)),
+                    new ActivityRepository.AppTotal("reddit.com", Duration.ofMinutes(20))),
+                    repo.totalsByDomain(T0, T0.plus(Duration.ofHours(1))));
+            assertEquals(Duration.ofMinutes(55), repo.totalsByApp(T0, T0.plus(Duration.ofHours(1))).get(0).total());
+        }
+    }
+
+    @Test
     void presenceTotalsPerState() {
         try (Database db = Database.open(dir.resolve("p.db"))) {
             PresenceRepository repo = new PresenceRepository(db, () -> BERLIN);
