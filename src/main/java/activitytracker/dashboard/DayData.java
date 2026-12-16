@@ -135,8 +135,8 @@ public record DayData(LocalDate day, ZoneId zone, TimerService.Summary summary, 
                 Map.copyOf(colors), categoryTotals(activityArcs, categories), perTimerCategories(timerArcs, activityArcs, categories));
     }
 
-    static final String NOT_ASSIGNED = "Nicht zugeordnet";
-    static final String OFF_PC = "Ohne PC-Aktivität";
+    public static final String NOT_ASSIGNED = "Nicht zugeordnet";
+    public static final String OFF_PC = "Ohne PC-Aktivität";
 
     /** Summe pro Kategorie über den ganzen Tag, in der Reihenfolge der Kategorien, danach "Nicht zugeordnet". */
     static List<CategoryTotal> categoryTotals(List<ActivityArc> arcs, List<Category> categories) {

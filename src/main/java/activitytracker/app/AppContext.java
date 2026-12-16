@@ -30,6 +30,7 @@ public final class AppContext implements AutoCloseable {
     private final TimerService timers;
     private final CategoryService categories;
     private final Sampler sampler;
+    private final ActivityRecorder recorder;
     private final BrowserTabs browserTabs;
     private final TabServer tabServer;
     private boolean started;
@@ -46,7 +47,7 @@ public final class AppContext implements AutoCloseable {
         PresenceTracker presence = new PresenceTracker(presences, settings.idleThreshold(), settings.maxGap(),
                 settings.checkpointEvery());
         presence.addListener(timers);
-        ActivityRecorder recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
+        this.recorder = new ActivityRecorder(activities, settings.maxGap(), settings.checkpointEvery());
         // Die Erweiterung meldet sich mindestens alle 30 s; nach 75 s ohne Meldung gilt die Domain als unbekannt.
         this.browserTabs = new BrowserTabs(clock, java.time.Duration.ofSeconds(75), settings.storeUrls());
         this.tabServer = new TabServer(browserTabs, clock, settings.extensionPort());
@@ -83,6 +84,11 @@ public final class AppContext implements AutoCloseable {
         tabServer.stop();
         sampler.stop();
         timers.timers().forEach(t -> timers.pause(t.id()));
+    }
+
+    /** Woran gerade gearbeitet wird, für die Anzeige „Gerade“. */
+    public java.util.Optional<ActivityRecorder.Focus> currentFocus() {
+        return recorder.currentFocus();
     }
 
     public BrowserTabs browserTabs() {

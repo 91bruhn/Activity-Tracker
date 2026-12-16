@@ -39,6 +39,9 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
 
 - **Timer**: Start und Pause pro Timer, mehrere dürfen gleichzeitig laufen. „Heute gesamt“ zählt
   überlappende Zeit nur einmal. Neue Timer über „+ Timer“, nicht mehr gebrauchte über „…“, „Archivieren“.
+- **Gerade** (rechts im Reiter Timer): welches Programm, bei Browsern welche Seite, gerade erfasst wird,
+  wie lange schon ohne Unterbrechung und wie lange heute insgesamt. Ein Tab-Wechsel innerhalb derselben
+  Domain zählt weiter, ein anderes Programm oder Leerlauf beginnt neu. Darunter die größten Posten des Tages.
 - **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00` (oder kurz `1200`)
   und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
 - **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.

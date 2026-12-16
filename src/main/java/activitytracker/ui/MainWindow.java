@@ -50,8 +50,7 @@ final class MainWindow {
     private final Clock clock;
     private final Supplier<ZoneId> zone;
     private final Supplier<Window> owner;
-    private final Supplier<java.util.Optional<activitytracker.capture.browser.TabReport>> lastTab;
-    private final Label browserLabel = new Label();
+    private final NowPanel now;
 
     private final BorderPane root = new BorderPane();
     private final Label dayLabel = new Label();
@@ -62,9 +61,8 @@ final class MainWindow {
 
     private List<Timer> shownTimers = List.of();
 
-    MainWindow(TimerService service, Clock clock, Supplier<ZoneId> zone, Supplier<Window> owner,
-               Supplier<java.util.Optional<activitytracker.capture.browser.TabReport>> lastTab) {
-        this.lastTab = lastTab;
+    MainWindow(TimerService service, Clock clock, Supplier<ZoneId> zone, Supplier<Window> owner, NowPanel now) {
+        this.now = now;
         this.service = service;
         this.clock = clock;
         this.zone = zone;
@@ -80,8 +78,7 @@ final class MainWindow {
     private void build() {
         dayLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #666;");
         totalLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-        browserLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #666;");
-        VBox header = new VBox(2, dayLabel, totalLabel, browserLabel);
+        VBox header = new VBox(2, dayLabel, totalLabel);
 
         idleBanner.setAlignment(Pos.CENTER_LEFT);
         idleBanner.setPadding(new Insets(8, 12, 8, 12));
@@ -95,7 +92,9 @@ final class MainWindow {
         book.setOnAction(e -> openBooking(null));
         HBox actions = new HBox(8, addTimer, book);
 
-        VBox top = new VBox(12, header, idleBanner, timerList, actions);
+        VBox left = new VBox(12, header, idleBanner, timerList, actions);
+        HBox.setHgrow(left, Priority.ALWAYS);
+        HBox top = new HBox(24, left, now.root());
         top.setPadding(new Insets(16, 16, 8, 16));
         root.setTop(top);
 
@@ -176,14 +175,7 @@ final class MainWindow {
         TimerService.Summary summary = service.summary(from, to);
         dayLabel.setText(Format.DAY.format(today));
         totalLabel.setText("Heute gesamt: " + Format.duration(summary.overall()));
-        browserLabel.setText(lastTab.get()
-                .map(r -> {
-                    long ago = Math.max(0, Duration.between(r.receivedAt(), clock.instant()).toSeconds());
-                    String when = ago < 120 ? "vor " + ago + " s" : "vor " + (ago / 60) + " min";
-                    return "Browser-Erweiterung: " + r.browser() + " meldete " + when
-                            + (r.domain().isEmpty() ? "" : " (" + r.domain() + ")");
-                })
-                .orElse("Browser-Erweiterung: noch keine Meldung"));
+        now.refresh();
 
         List<Timer> timers = summary.perTimer().stream().map(TimerService.TimerTotal::timer).toList();
         if (!timers.equals(shownTimers)) {
