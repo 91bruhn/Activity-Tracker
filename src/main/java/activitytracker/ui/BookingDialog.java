@@ -31,8 +31,11 @@ import java.util.List;
  */
 final class BookingDialog extends Dialog<BookingDialog.Booking> {
 
-    record Booking(long timerId, Instant start, Instant end, String note) {
+    /** {@code delete} ist gesetzt, wenn der Block gelöscht statt gespeichert werden soll. */
+    record Booking(long timerId, Instant start, Instant end, String note, boolean delete) {
     }
+
+    private static final ButtonType DELETE = new ButtonType("Löschen", javafx.scene.control.ButtonBar.ButtonData.LEFT);
 
     private final ComboBox<Timer> timer = new ComboBox<>();
     private final DatePicker date = new DatePicker();
@@ -92,6 +95,24 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
         grid.add(error, 0, row, 2, 1);
         getDialogPane().setContent(grid);
         getDialogPane().getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+        if (editing) {
+            getDialogPane().getButtonTypes().add(DELETE);
+            Button delete = (Button) getDialogPane().lookupButton(DELETE);
+            delete.setStyle("-fx-text-fill: #C62828;");
+            // Nachfragen; bei "Nein" bleibt der Dialog offen
+            delete.addEventFilter(ActionEvent.ACTION, e -> {
+                javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                        "Diesen Block wirklich löschen?", ButtonType.YES, ButtonType.NO);
+                confirm.initOwner(getDialogPane().getScene().getWindow());
+                confirm.setHeaderText(null);
+                confirm.setTitle("Block löschen");
+                ((Button) confirm.getDialogPane().lookupButton(ButtonType.YES)).setText("Löschen");
+                ((Button) confirm.getDialogPane().lookupButton(ButtonType.NO)).setText("Abbrechen");
+                if (confirm.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
+                    e.consume();
+                }
+            });
+        }
 
         // Eingaben prüfen, bevor der Dialog schließt; bei Fehlern bleibt er offen.
         Button ok = (Button) getDialogPane().lookupButton(ButtonType.OK);
@@ -106,7 +127,12 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
                 e.consume();
             }
         });
-        setResultConverter(button -> button == ButtonType.OK ? parse(zone) : null);
+        setResultConverter(button -> {
+            if (button == DELETE && preset != null) {
+                return new Booking(preset.timerId(), preset.start(), preset.end(), null, true);
+            }
+            return button == ButtonType.OK ? parse(zone) : null;
+        });
     }
 
     private Booking parse(ZoneId zone) {
@@ -120,7 +146,7 @@ final class BookingDialog extends Dialog<BookingDialog.Booking> {
         if (r.duration().compareTo(Duration.ofHours(24)) > 0) {
             throw new IllegalArgumentException("Ein Block darf höchstens 24 Stunden lang sein.");
         }
-        return new Booking(timer.getValue().id(), r.start().toInstant(), r.end().toInstant(), note.getText());
+        return new Booking(timer.getValue().id(), r.start().toInstant(), r.end().toInstant(), note.getText(), false);
     }
 
     private static final class TimerCell extends ListCell<Timer> {

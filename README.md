@@ -44,7 +44,7 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
   Domain zählt weiter, ein anderes Programm oder Leerlauf beginnt neu. Darunter die größten Posten des Tages.
 - **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00` (oder kurz `1200`)
   und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
-- **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.
+- **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“, in der Tagesansicht Klick auf den Block. Im Dialog löscht „Löschen“ den Block nach einer Rückfrage. Laufende Blöcke erst pausieren.
 - **Tagesansicht** (zweiter Reiter): 24-h-Ring mit Mitternacht oben. Außen deine Timer-Blöcke,
   parallele Timer nebeneinander; innen die erfassten Apps und Domains, eingefärbt nach Kategorie (umschaltbar
   auf „Apps und Domains“), Leerlauf grau; die rote Linie ist jetzt. Unter jedem Timer zeigt ein Balken,
