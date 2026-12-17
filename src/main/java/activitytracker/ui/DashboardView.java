@@ -44,6 +44,8 @@ final class DashboardView {
     private final DatePicker datePicker = new DatePicker();
     private final VBox side = new VBox(14);
     private LocalDate day;
+    /** Folgt die Ansicht dem heutigen Tag? Dann springt sie nach Mitternacht von selbst weiter. */
+    private boolean followToday = true;
 
     DashboardView(TimerService timers, CategoryService categories, ActivityRepository activities, PresenceRepository presences,
                   Clock clock, Supplier<ZoneId> zone, Supplier<Window> owner) {
@@ -88,9 +90,12 @@ final class DashboardView {
         colorMode.getItems().setAll("Innen: Kategorien", "Innen: Apps und Domains");
         colorMode.setValue("Innen: Kategorien");
         colorMode.setOnAction(e -> ring.setColorByCategory(colorMode.getSelectionModel().getSelectedIndex() == 0));
+        Button reload = new Button("⟳");
+        reload.setTooltip(new javafx.scene.control.Tooltip("Aktualisieren"));
+        reload.setOnAction(e -> refresh());
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(8, prev, datePicker, next, todayButton, spacer, colorMode, book);
+        HBox bar = new HBox(8, prev, datePicker, next, todayButton, reload, spacer, colorMode, book);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(12, 16, 4, 16));
         root.setTop(bar);
@@ -103,9 +108,34 @@ final class DashboardView {
             Bookings.openEdit(owner.get(), timers, zone.get(), block);
             refresh();
         });
-        Label hint = new Label("Ziehen auf dem äußeren Ring legt einen Block an, Klick auf einen Block bearbeitet ihn.");
+        Label hint = new Label("Ziehen auf dem äußeren Ring legt einen Block an, Klick auf einen Block bearbeitet ihn. "
+                + "Mausrad zoomt, rechte Maustaste verschiebt.");
         hint.setStyle("-fx-text-fill: #78909C; -fx-font-size: 11px;");
-        VBox center = new VBox(4, ring, hint);
+        hint.setWrapText(true);
+
+        Button zoomOut = new Button("−");
+        zoomOut.setTooltip(new javafx.scene.control.Tooltip("Herauszoomen"));
+        zoomOut.setOnAction(e -> ring.zoomOut());
+        Button zoomIn = new Button("+");
+        zoomIn.setTooltip(new javafx.scene.control.Tooltip("Hineinzoomen"));
+        zoomIn.setOnAction(e -> ring.zoomIn());
+        Button zoomReset = new Button("Ganzer Tag");
+        zoomReset.setOnAction(e -> ring.resetZoom());
+        Label zoomLabel = new Label("100 %");
+        zoomLabel.setMinWidth(46);
+        zoomLabel.setStyle("-fx-text-fill: #78909C;");
+        Runnable updateZoom = () -> {
+            zoomLabel.setText(Math.round(ring.zoom() * 100) + " %");
+            zoomOut.setDisable(ring.zoom() <= 1);
+            zoomReset.setDisable(ring.zoom() <= 1);
+            zoomIn.setDisable(ring.zoom() >= DayRing.MAX_ZOOM);
+        };
+        ring.setOnZoomChanged(updateZoom);
+        updateZoom.run();
+        HBox zoomBar = new HBox(6, zoomOut, zoomLabel, zoomIn, zoomReset);
+        zoomBar.setAlignment(Pos.CENTER);
+
+        VBox center = new VBox(4, ring, zoomBar, hint);
         VBox.setVgrow(ring, Priority.ALWAYS);
         center.setAlignment(Pos.CENTER);
         center.setPadding(new Insets(4, 8, 12, 16));
@@ -123,11 +153,18 @@ final class DashboardView {
 
     private void showDay(LocalDate d) {
         day = d;
+        followToday = d.equals(today());
         datePicker.setValue(d);
         refresh();
     }
 
     void refresh() {
+        // Läuft die App über Mitternacht, bliebe sonst der gestrige Tag stehen
+        LocalDate current = today();
+        if (followToday && !day.equals(current)) {
+            day = current;
+            datePicker.setValue(current);
+        }
         DayData data = DayData.load(day, zone.get(), clock.instant(), timers, activities, presences,
                 categories.categories(), categories.categorizer());
         ring.show(data, clock.instant());

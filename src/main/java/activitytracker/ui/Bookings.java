@@ -37,6 +37,10 @@ final class Bookings {
         LocalDate day = block.start().atZone(zone).toLocalDate();
         new BookingDialog(owner, service.timers(), day, zone, block, true).showAndWait().ifPresent(b -> {
             try {
+                if (b.delete()) {
+                    service.delete(block.id());
+                    return;
+                }
                 service.edit(new TimeBlock(block.id(), b.timerId(), b.start(), b.end(), block.source(), b.note()));
             } catch (RuntimeException ex) {
                 showError(owner, ex.getMessage());

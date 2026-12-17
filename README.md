@@ -44,13 +44,17 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
   Domain zählt weiter, ein anderes Programm oder Leerlauf beginnt neu. Darunter die größten Posten des Tages.
 - **Zeit nachbuchen**: Timer, Tag und zwei von drei Angaben (Start, Ende, Dauer), z.B. Start `12:00` (oder kurz `1200`)
   und Dauer `1 h 20 min`. Dauer geht auch als `80` (Minuten) oder `1:20`.
-- **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“. Laufende Blöcke erst pausieren.
+- **Bearbeiten**: Doppelklick auf einen Block oder „Bearbeiten“, in der Tagesansicht Klick auf den Block. Im Dialog löscht „Löschen“ den Block nach einer Rückfrage. Laufende Blöcke erst pausieren.
 - **Tagesansicht** (zweiter Reiter): 24-h-Ring mit Mitternacht oben. Außen deine Timer-Blöcke,
   parallele Timer nebeneinander; innen die erfassten Apps und Domains, eingefärbt nach Kategorie (umschaltbar
   auf „Apps und Domains“), Leerlauf grau; die rote Linie ist jetzt. Unter jedem Timer zeigt ein Balken,
   wie sich seine Zeit auf die Kategorien verteilt, z.B. wie viel Ablenkung in „Fokus“ steckte.
   In der Mitte die Timer-Summe des Tages. Ziehen auf dem äußeren Ring legt einen Block an (auf 5 Minuten
   gerundet), Klick auf einen Block bearbeitet ihn. Mit ◀ ▶ und dem Kalender wechselst du den Tag.
+  Das Mausrad zoomt in den Ring (bis 1600 %, mit feinerer Skala und feinerem Einrasten), rechte oder mittlere
+  Maustaste verschiebt den Ausschnitt, „Ganzer Tag“ zeigt wieder alles. ⟳ lädt die Ansicht neu; das passiert
+  auch beim Wechsel auf den Reiter und alle 30 Sekunden. Zeigt die Ansicht heute, springt sie nach
+  Mitternacht von selbst auf den neuen Tag.
 - **Kategorien** (dritter Reiter): Regeln ordnen Apps und Domains Kategorien zu, z.B. Domain `reddit.com`
   zu „Ablenkung“ oder App `WINWORD` zu „Schreiben“. Vier Kategorien mit üblichen Regeln sind voreingestellt
   und frei änderbar. Eine Domain-Regel gilt auch für Unterdomains, „Fenstertitel enthält“ passt auf Teile des
