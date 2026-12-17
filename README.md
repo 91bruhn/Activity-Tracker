@@ -51,6 +51,10 @@ Rechtsklick auf das Tray-Symbol, „Beenden“. Laufende Timer werden dabei paus
   wie sich seine Zeit auf die Kategorien verteilt, z.B. wie viel Ablenkung in „Fokus“ steckte.
   In der Mitte die Timer-Summe des Tages. Ziehen auf dem äußeren Ring legt einen Block an (auf 5 Minuten
   gerundet), Klick auf einen Block bearbeitet ihn. Mit ◀ ▶ und dem Kalender wechselst du den Tag.
+  Das Mausrad zoomt in den Ring (bis 1600 %, mit feinerer Skala und feinerem Einrasten), rechte oder mittlere
+  Maustaste verschiebt den Ausschnitt, „Ganzer Tag“ zeigt wieder alles. ⟳ lädt die Ansicht neu; das passiert
+  auch beim Wechsel auf den Reiter und alle 30 Sekunden. Zeigt die Ansicht heute, springt sie nach
+  Mitternacht von selbst auf den neuen Tag.
 - **Kategorien** (dritter Reiter): Regeln ordnen Apps und Domains Kategorien zu, z.B. Domain `reddit.com`
   zu „Ablenkung“ oder App `WINWORD` zu „Schreiben“. Vier Kategorien mit üblichen Regeln sind voreingestellt
   und frei änderbar. Eine Domain-Regel gilt auch für Unterdomains, „Fenstertitel enthält“ passt auf Teile des
